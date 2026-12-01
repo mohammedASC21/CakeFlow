@@ -9,5 +9,5 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
   if (!order) notFound();
   if (isClosed(order.status)) return <Page title={`Order #${order.order_number}`}><p>This order is closed and cannot be edited. <Link className="underline" href={`/orders/${id}`}>View order</Link></p></Page>;
   const customers = await getCustomers();
-  return <Page title={`Edit order #${order.order_number}`} description="Update the order details below."><OrderForm customers={customers} order={order} /></Page>;
+  return <Page title={`Edit order #${order.order_number}`} description="Update the order details below."><p className="mb-5"><Link className="text-sm font-medium text-[#765944] hover:underline" href="/orders">← Back to Orders</Link></p><OrderForm customers={customers} order={order} /></Page>;
 }
