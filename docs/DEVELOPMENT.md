@@ -7,14 +7,14 @@
 3. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your Supabase project's URL and publishable key. Never commit local environment files or secret keys.
 4. Run `npm run dev` and open http://localhost:3000.
 
-The placeholder pages can be built and viewed without Supabase credentials; the client utilities require them when called. Supabase Auth, database tables, row-level security, and session refresh are not implemented. Before adding protected features, configure those in Supabase and add the appropriate Next.js proxy/session refresh flow.
+The placeholder pages can be built and viewed without Supabase credentials; the client utilities require them when called. The database migration must be applied separately. Supabase Auth UI and session refresh are not implemented; add the appropriate Next.js proxy/session refresh flow before protected features.
 
 ## Checks
 
 - `npm run lint` checks ESLint.
 - `npm run typecheck` checks TypeScript.
 - `npm run build` creates a production build.
-- `npm test` runs Vitest once tests have been added.
+- `npm test` runs Vitest unit tests.
 
 ## Structure
 
@@ -24,3 +24,48 @@ The placeholder pages can be built and viewed without Supabase credentials; the 
 - `src/lib/validation/` is for shared Zod schemas; `src/lib/business/` is for domain rules.
 - `src/lib/utils.ts` contains shared UI helpers; `tests/` is for tests.
 - `components.json` configures shadcn/ui and `@/*` maps to `src/*`.
+
+## Database setup (development project)
+
+The SQL in `supabase/migrations/20261201000000_database_foundation.sql` has not been applied automatically. Use a dedicated Supabase development project; do not put demonstration records into a production database. In the Supabase dashboard:
+
+1. Open **SQL Editor**, paste the entire migration, and run it once. Check the output for errors. For later changes, add a new migration instead of rerunning this one. The SQL Editor runs with administrative privileges, so restrict who can use it.
+2. Under **Authentication → Users**, provision a staff user using your normal secure Supabase workflow. Copy that user's UUID. In SQL Editor, replace the placeholders and run the following as an administrator:
+
+   ```sql
+   insert into public.staff (user_id, display_name)
+   values ('USER_UUID_HERE'::uuid, 'Demo staff');
+   ```
+
+   The `staff` table is the allowlist. Application users cannot add or change staff membership; only an administrator with privileged database access can provision or remove staff. A staff member referenced by records cannot be deleted until those references are handled.
+3. For fictional demonstration data, open `supabase/seed.sql`. In one SQL Editor execution, uncomment its `set_config` line and replace the placeholder with the provisioned demo staff UUID, then run the whole file. It creates nine fictional customers and twelve orders with relative dates, statuses and payments. It is **not idempotent**: each run adds another set. Never use real credentials or real customer data in this file.
+4. Set the two values in `.env.local` as described above. Verify the project URL and publishable key in Supabase project settings. With a signed-in staff user's session, query `customers` using the typed browser or server client and confirm the demo rows are returned. A publishable key alone is not a staff session; the current placeholder app has no login or connection test UI. Do not use a service-role/secret key in application code.
+
+Supabase Auth session refresh and application login remain to be implemented before building protected screens. The SQL stores instants as `timestamptz`; convert local pickup input using `America/New_York` (including daylight-saving rules), and display dates in that timezone. Payment amounts are exact PostgreSQL `numeric(10,2)` values; use integer cents or decimal strings for application calculations rather than floating-point arithmetic. The generated-style TypeScript types represent PostgREST numeric values as numbers; regenerate types after migration changes and avoid arithmetic on those values without conversion.
+
+## Order and payment rules
+
+New orders start in `pending`. Allowed transitions are:
+
+| From | To |
+| --- | --- |
+| pending | awaiting_payment, confirmed, cancelled |
+| awaiting_payment | confirmed, cancelled |
+| confirmed | in_production, cancelled |
+| in_production | ready, cancelled |
+| ready | completed, cancelled, no_show |
+| completed, cancelled, no_show | none |
+
+Confirmation does not itself require a deposit. Entering production and remaining in production, ready, completed, or no-show require recorded payments at least equal to the required deposit. Completion additionally requires the full price. Payments are manually verified by staff before entry; the system does not process payments. Payment records are append-only and cannot exceed the outstanding balance; correcting a mistaken payment or reopening a closed order requires an administrator and a future audited correction workflow. Do not modify these records directly in production. Changes to price or deposit are checked against existing payments and the current status. All payment inserts and order updates serialize on the order row; status changes and the initial status are recorded automatically. Customer and order deletes are not granted to the application. There is no cached balance: sum payment records for the paid amount.
+
+## Reproducible security and rule verification
+
+Run these checks only in a disposable development project, after applying the migration and seed. Use two actual test Auth users: one in `staff` and another absent from it. Test through the Supabase Data API with the publishable key and each user's own signed-in JWT (and once without a JWT), not the SQL Editor's administrator identity or a service-role key. Use a REST client or a temporary local script; never commit JWTs. Check HTTP response status **and** returned rows, as RLS may filter reads to an empty array.
+
+1. For anonymous and non-staff sessions, attempt SELECT and INSERT on `customers`, `orders`, `payments`, `status_history`, and `staff`. Confirm no rows are visible and no write succeeds. For a staff session, confirm SELECT returns demo rows, and a customer insert succeeds. Attempt to insert/update/delete `staff` as staff and confirm denial.
+2. With staff credentials, create a new `pending` order with total 100.00 and required deposit 30.00, setting `created_by` to the current user's UUID. Attempt an insert with a different creator, an explicit non-pending status, or an explicit order number; each must fail. Save its ID. Move it to `confirmed`, then attempt `in_production` before payment; it must fail and no history entry should be added. Attempt to skip directly to `ready`; it must fail.
+3. Insert a manually verified payment of 29.99 with `recorded_by` equal to the current user; production must still fail. Add 0.01 and transition to `in_production`, then `ready`. Attempt `completed`; it must fail. Add 70.00 and complete; it must succeed. Query `status_history` and confirm one initial entry and one entry per successful transition, with the staff UUID; direct history insertion and payment update/delete must fail. Attempt a payment with another `recorded_by` and an overpayment on another open order; both must fail.
+4. On another partially paid order, try reducing `total_price` below its paid amount and, after entering production, increasing `required_deposit` above the paid amount. Both must fail. Try changing a terminal order's status; it must fail. Confirm a non-staff JWT cannot mutate any of these records.
+5. To exercise concurrency, use two separate staff sessions to submit payments simultaneously against an open order with 10.00 outstanding, each for 10.00. At most one must succeed; the sum must not exceed the total. In another run, race a payment against a status or price update and confirm the committed result satisfies the same deposit and balance rules. These are integration checks and should be repeated after database changes.
+
+SQL Editor administrators bypass RLS, so running ordinary SELECTs there does not demonstrate API isolation. Privileged administrators can also bypass application grants; keep their access tightly controlled.

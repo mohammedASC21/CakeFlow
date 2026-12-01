@@ -1,0 +1,24 @@
+// Maintained alongside the migration. Regenerate from Supabase after schema changes.
+export type OrderStatus = "pending" | "awaiting_payment" | "confirmed" | "in_production" | "ready" | "completed" | "cancelled" | "no_show";
+export type PaymentMethod = "cash" | "card" | "zelle" | "other";
+export type OrderSource = "phone" | "walk_in";
+type Staff = { user_id: string; display_name: string; created_at: string };
+type Customer = { id: string; full_name: string; phone: string; email: string | null; created_at: string; updated_at: string };
+type Order = { id: string; order_number: number; customer_id: string; cake_name: string; cake_size: string; servings: number | null; flavor: string; frosting: string | null; cake_message: string | null; design_notes: string | null; special_instructions: string | null; order_source: OrderSource; pickup_at: string; total_price: number; required_deposit: number; payment_deadline: string | null; status: OrderStatus; created_by: string; created_at: string; updated_at: string };
+type Payment = { id: string; order_id: string; amount: number; payment_method: PaymentMethod; reference: string | null; notes: string | null; received_at: string; recorded_by: string; created_at: string };
+type StatusHistory = { id: string; order_id: string; previous_status: OrderStatus | null; new_status: OrderStatus; changed_by: string; changed_at: string };
+export type { Staff, Customer, Order, Payment, StatusHistory };
+type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
+export type Database = { public: {
+  Tables: {
+    staff: Table<Staff, never, never>;
+    customers: Table<Customer, Pick<Customer, "full_name" | "phone"> & Partial<Pick<Customer, "email">>, Partial<Pick<Customer, "full_name" | "phone" | "email">>>;
+    orders: Table<Order, Pick<Order, "customer_id" | "cake_name" | "cake_size" | "flavor" | "order_source" | "pickup_at" | "total_price" | "required_deposit" | "created_by"> & Partial<Pick<Order, "servings" | "frosting" | "cake_message" | "design_notes" | "special_instructions" | "payment_deadline">>, Partial<Omit<Order, "id" | "order_number" | "created_by" | "created_at" | "updated_at">>>;
+    payments: Table<Payment, Pick<Payment, "order_id" | "amount" | "payment_method" | "recorded_by"> & Partial<Pick<Payment, "reference" | "notes" | "received_at">>, never>;
+    status_history: Table<StatusHistory, never, never>;
+  };
+  Views: Record<string, never>;
+  Functions: { is_staff: { Args: Record<string, never>; Returns: boolean } };
+  Enums: { order_status: OrderStatus; payment_method: PaymentMethod; order_source: OrderSource };
+  CompositeTypes: Record<string, never>;
+} };
