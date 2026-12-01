@@ -11,6 +11,7 @@ export function StatusActions({ id, status, paid, deposit, total }: { id: string
   const options = transitions[status];
   if (!options.length) return <p className="text-sm text-muted-foreground">This order is closed and read-only.</p>;
   async function update(next: OrderStatus) {
+    if (["cancelled", "completed", "no_show"].includes(next) && !window.confirm(`Mark this order ${statusLabels[next].toLowerCase()}? This closes the order and cannot be undone in CakeFlow.`)) return;
     setPending(true); setError("");
     try {
       const response = await fetch(`/api/orders/${id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next, expectedStatus: status }) });
