@@ -7,7 +7,7 @@
 3. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your Supabase project's URL and publishable key. Never commit local environment files or secret keys.
 4. Run `npm run dev` and open http://localhost:3000.
 
-The placeholder pages can be built and viewed without Supabase credentials; the client utilities require them when called. The database migration must be applied separately. Supabase Auth UI and session refresh are not implemented; add the appropriate Next.js proxy/session refresh flow before protected features.
+The app can be built without Supabase credentials, but accessing the workspace and signing in require a configured project. The database migration must be applied separately.
 
 ## Checks
 
@@ -39,9 +39,9 @@ The SQL in `supabase/migrations/20261201000000_database_foundation.sql` has not 
 
    The `staff` table is the allowlist. Application users cannot add or change staff membership; only an administrator with privileged database access can provision or remove staff. A staff member referenced by records cannot be deleted until those references are handled.
 3. For fictional demonstration data, open `supabase/seed.sql`. In one SQL Editor execution, uncomment its `set_config` line and replace the placeholder with the provisioned demo staff UUID, then run the whole file. It creates nine fictional customers and thirteen orders with relative dates, statuses and payments. It is **not idempotent**: each run adds another set. Never use real credentials or real customer data in this file.
-4. Set the two values in `.env.local` as described above. Verify the project URL and publishable key in Supabase project settings. With a signed-in staff user's session, query `customers` using the typed browser or server client and confirm the demo rows are returned. A publishable key alone is not a staff session; the current placeholder app has no login or connection test UI. Do not use a service-role/secret key in application code.
+4. Set the two values in `.env.local` as described above. Verify the project URL and publishable key in Supabase project settings. Sign in at `/login` using the provisioned staff account. A publishable key alone is not a staff session; follow the verification procedure below to test sample data access. Do not use a service-role/secret key in application code.
 
-Supabase Auth session refresh and application login remain to be implemented before building protected screens. The SQL stores instants as `timestamptz`; convert local pickup input using `America/New_York` (including daylight-saving rules), and display dates in that timezone. Payment amounts are exact PostgreSQL `numeric(10,2)` values; use integer cents or decimal strings for application calculations rather than floating-point arithmetic. The generated-style TypeScript types represent PostgREST numeric values as numbers; regenerate types after migration changes and avoid arithmetic on those values without conversion.
+The SQL stores instants as `timestamptz`; convert local pickup input using `America/New_York` (including daylight-saving rules), and display dates in that timezone. Payment amounts are exact PostgreSQL `numeric(10,2)` values; use integer cents or decimal strings for application calculations rather than floating-point arithmetic. The generated-style TypeScript types represent PostgREST numeric values as numbers; regenerate types after migration changes and avoid arithmetic on those values without conversion.
 
 ## Order and payment rules
 
@@ -69,3 +69,16 @@ Run these checks only in a disposable development project, after applying the mi
 5. To exercise concurrency, use two separate staff sessions to submit payments simultaneously against an open order with 10.00 outstanding, each for 10.00. At most one must succeed; the sum must not exceed the total. In another run, race a payment against a status or price update and confirm the committed result satisfies the same deposit and balance rules. These are integration checks and should be repeated after database changes.
 
 SQL Editor administrators bypass RLS, so running ordinary SELECTs there does not demonstrate API isolation. Privileged administrators can also bypass application grants; keep their access tightly controlled.
+
+## Authentication and access verification
+
+The Next.js proxy refreshes Supabase cookies and checks server-verified identity and staff membership on workspace and API requests. The workspace layout repeats the check. `getStaffAccess` in `src/lib/auth/authorization.ts` is reusable for route handlers and server actions: call it with the server client and handle unauthenticated, forbidden, and unavailable results before accessing data. Do this inside every future API handler and server action as defense in depth; do not trust proxy checks alone or use a service-role key. RLS remains the data-layer boundary. The proxy excludes Next.js static/image resources and the favicon; do not add protected handlers under excluded paths. Login is the only public application route.
+
+In a local development project with the existing provisioned staff account and a separate Auth user who is not in `staff`:
+
+1. Run `npm run dev`. In a private browser window visit `/orders`, `/production`, and `/pickups` directly while signed out; each should redirect to `/login` with no sidebar or workspace data.
+2. Submit blank fields, an invalid email, and incorrect credentials; verify clear errors. Check that the password toggle works and the submit button indicates loading. Sign in as staff and confirm the Overview page and staff display name appear. Reload the page and open another workspace route to check session persistence.
+3. Sign out, then revisit a protected URL; confirm it redirects to login. Sign in as the non-staff user and confirm access is denied. Also test an already authenticated non-staff session by visiting a protected URL directly.
+4. To verify sample orders, in a temporary local script using `@supabase/supabase-js`, create a client with the project URL and **publishable** key from your local environment. Sign in with the staff test account using `auth.signInWithPassword`, then call `.from("orders").select("id, cake_name, status").limit(5)` and confirm fictional rows are returned without errors. Sign out, sign in as the non-staff test user, and repeat: RLS should return no rows or deny access. Repeat while signed out. Never print, commit, or share passwords, tokens, or environment values; delete the temporary script afterward. Do not use the SQL Editor administrator session or a service-role key for this test.
+
+A direct API request to a protected `/api/...` route should return 401 when signed out and 403 for a non-staff session; implement a disposable local route that calls `getStaffAccess` if testing this before an API exists, then remove it. A Supabase outage or failed staff lookup must deny access rather than grant it.
