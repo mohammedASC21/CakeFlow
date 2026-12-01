@@ -1,3 +1,4 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 // Maintained alongside the migration. Regenerate from Supabase after schema changes.
 export type OrderStatus = "pending" | "awaiting_payment" | "confirmed" | "in_production" | "ready" | "completed" | "cancelled" | "no_show";
 export type PaymentMethod = "cash" | "card" | "zelle" | "other";
@@ -21,7 +22,7 @@ export type Database = { public: {
     status_history: Table<StatusHistory, never, never, [Relationship<"status_history_order_id_fkey", "order_id", "orders", "id">, Relationship<"status_history_changed_by_fkey", "changed_by", "staff", "user_id">]>;
   };
   Views: Record<string, never>;
-  Functions: { is_staff: { Args: Record<string, never>; Returns: boolean } };
+  Functions: { is_staff: { Args: Record<string, never>; Returns: boolean }; create_order_with_customer: { Args: { p_order_id: string; p_customer: Json; p_order: Json }; Returns: string } };
   Enums: { order_status: OrderStatus; payment_method: PaymentMethod; order_source: OrderSource };
   CompositeTypes: Record<string, never>;
 } };
