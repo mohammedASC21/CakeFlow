@@ -113,3 +113,20 @@ To verify in a disposable development project with fictional orders, after apply
 4. In browser developer tools, interrupt a payment response after submission. Reload the same tab, retry the saved request, and confirm there is exactly one payment row. Repeat the same ID and payload concurrently from a test client; both successful responses must refer to the same row. Reuse the ID with changed data or a different staff actor and verify rejection. Race two distinct IDs against the same remaining balance and verify that committed payments never exceed the order total. Use only fictional data and avoid printing credentials.
 
 The automated tests mock the API and do not execute the SQL function or establish live RLS, locking, retry, or concurrency behavior; those checks require the disposable database procedure above.
+
+## Supabase integration test runner
+
+Run this only against a **disposable development project** with all three migrations applied. The runner performs real writes and creates **persistent fictional customers, orders, payments, and status history**; it does not clean up after itself. Existing demo records are not used as mutation targets. The output includes a unique run marker and created order IDs so an administrator can identify the records for later cleanup. Even an interrupted or failed run can leave records behind. Deleting records may require privileged administrative access and careful handling of foreign keys and append-only history; never run cleanup against production or unrelated records.
+
+1. Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the existing `.env.local`. Only a publishable key or legacy `anon` JWT is accepted; do not use a secret or service-role key.
+2. Have two distinct provisioned test accounts ready: one listed in `public.staff` and one absent from that table. The script verifies these conditions with the staff session. It does not create accounts or alter membership. Use an interactive terminal, not a CI log, shell command argument, or piped input for credentials.
+3. From the repository root run exactly:
+
+   ```sh
+   npm run test:integration
+   ```
+
+4. Check the displayed project origin carefully. To authorize **real writes**, type the exact confirmation requested, `RUN <host>` (including the displayed port if any), then enter each account email and password. Password input is hidden and is not written to files; access tokens are not printed or stored by the runner. A mismatched confirmation exits before any network requests. The prompt is required for local and remote projects alike.
+5. Review the PASS/FAIL summary and nonzero exit status on failure. Security checks use the publishable key with anonymous, non-staff and staff clients. The runner tests RLS read access and forbidden mutations/RPCs, rollback and retry behavior, deposit and completion rules, overpayments, concurrent payments, status history, and append-only restrictions. Database error checks distinguish expected rule and permission rejections from unrelated failures. Some lifecycle checks depend on earlier setup; if setup fails, later dependent checks stop and are not reported as passing.
+
+The tests exercise the database API and RPCs directly, not the Next.js UI, proxy, or route handlers. Authentication requests use the project's actual Auth service and can be subject to rate limits. Concurrency testing makes a real simultaneous pair of requests, but one run cannot prove every possible schedule or isolation level. The runner does not create passwords or test accounts and does not apply migrations. Never assume a run passed unless its summary shows zero failures and it exits successfully.
