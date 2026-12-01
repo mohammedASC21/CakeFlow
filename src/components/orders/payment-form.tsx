@@ -17,15 +17,16 @@ export function PaymentForm({ orderId, outstanding, remainingDeposit, closed }: 
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-    try {
-      const saved = sessionStorage.getItem(key);
-      if (saved) {
-        const parsed = paymentInputSchema.safeParse({ ...JSON.parse(saved), order_id: orderId });
-        if (!parsed.success) { setError("A saved payment request could not be read. Check payment history before recording another payment."); setRecoveryBlocked(true); setOpen(true); }
-        else { setLocked(JSON.parse(saved) as Submission); setOpen(true); }
-      }
-    } catch { setError("Payment recovery is unavailable in this browser. Check payment history before continuing."); setRecoveryBlocked(true); setOpen(true); }
-    setReady(true);
+      try {
+        const saved = sessionStorage.getItem(key);
+        if (saved) {
+          const savedRequest = JSON.parse(saved) as Submission;
+          const parsed = paymentInputSchema.safeParse({ ...savedRequest, order_id: orderId });
+          if (!parsed.success) { setError("A saved payment request could not be read. Check payment history before recording another payment."); setRecoveryBlocked(true); setOpen(true); }
+          else { setLocked(savedRequest); setOpen(true); }
+        }
+      } catch { setError("Payment recovery is unavailable in this browser. Check payment history before continuing."); setRecoveryBlocked(true); setOpen(true); }
+      setReady(true);
     });
     return () => { cancelled = true; };
   }, [key, orderId]);
