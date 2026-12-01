@@ -8,14 +8,17 @@ type Order = { id: string; order_number: number; customer_id: string; cake_name:
 type Payment = { id: string; order_id: string; amount: number; payment_method: PaymentMethod; reference: string | null; notes: string | null; received_at: string; recorded_by: string; created_at: string };
 type StatusHistory = { id: string; order_id: string; previous_status: OrderStatus | null; new_status: OrderStatus; changed_by: string; changed_at: string };
 export type { Staff, Customer, Order, Payment, StatusHistory };
-type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
+type Relationship<Name extends string, Column extends string, Relation extends string, ReferencedColumn extends string, One extends boolean = false> = {
+  foreignKeyName: Name; columns: [Column]; isOneToOne: One; referencedRelation: Relation; referencedColumns: [ReferencedColumn];
+};
+type Table<Row, Insert, Update, Relationships extends { foreignKeyName: string; columns: string[]; isOneToOne: boolean; referencedRelation: string; referencedColumns: string[] }[] = []> = { Row: Row; Insert: Insert; Update: Update; Relationships: Relationships };
 export type Database = { public: {
   Tables: {
-    staff: Table<Staff, never, never>;
+    staff: Table<Staff, never, never, [Relationship<"staff_user_id_fkey", "user_id", "users", "id", true>]>;
     customers: Table<Customer, Pick<Customer, "full_name" | "phone"> & Partial<Pick<Customer, "email">>, Partial<Pick<Customer, "full_name" | "phone" | "email">>>;
-    orders: Table<Order, Pick<Order, "customer_id" | "cake_name" | "cake_size" | "flavor" | "order_source" | "pickup_at" | "total_price" | "required_deposit" | "created_by"> & Partial<Pick<Order, "servings" | "frosting" | "cake_message" | "design_notes" | "special_instructions" | "payment_deadline">>, Partial<Omit<Order, "id" | "order_number" | "created_by" | "created_at" | "updated_at">>>;
-    payments: Table<Payment, Pick<Payment, "order_id" | "amount" | "payment_method" | "recorded_by"> & Partial<Pick<Payment, "reference" | "notes" | "received_at">>, never>;
-    status_history: Table<StatusHistory, never, never>;
+    orders: Table<Order, Pick<Order, "customer_id" | "cake_name" | "cake_size" | "flavor" | "order_source" | "pickup_at" | "total_price" | "required_deposit" | "created_by"> & Partial<Pick<Order, "servings" | "frosting" | "cake_message" | "design_notes" | "special_instructions" | "payment_deadline">>, Partial<Omit<Order, "id" | "order_number" | "created_by" | "created_at" | "updated_at">>, [Relationship<"orders_customer_id_fkey", "customer_id", "customers", "id">, Relationship<"orders_created_by_fkey", "created_by", "staff", "user_id">]>;
+    payments: Table<Payment, Pick<Payment, "order_id" | "amount" | "payment_method" | "recorded_by"> & Partial<Pick<Payment, "reference" | "notes" | "received_at">>, never, [Relationship<"payments_order_id_fkey", "order_id", "orders", "id">, Relationship<"payments_recorded_by_fkey", "recorded_by", "staff", "user_id">]>;
+    status_history: Table<StatusHistory, never, never, [Relationship<"status_history_order_id_fkey", "order_id", "orders", "id">, Relationship<"status_history_changed_by_fkey", "changed_by", "staff", "user_id">]>;
   };
   Views: Record<string, never>;
   Functions: { is_staff: { Args: Record<string, never>; Returns: boolean } };
