@@ -5,7 +5,9 @@ import { orderSchema, paymentSchema } from "../src/lib/validation/orders";
 describe("payments", () => {
   it("sums integer cents and computes the outstanding balance", () => {
     expect(paymentSummary(10000, [1050, 2000])).toEqual({ paid: 3050, outstanding: 6950 });
+    expect(paymentSummary(10000, []).outstanding).toBe(10000);
     expect(paymentSummary(10000, [10000]).outstanding).toBe(0);
+    expect(() => paymentSummary(100, [-1])).toThrow();
     expect(() => paymentSummary(100, [0.1])).toThrow();
   });
   it("requires the full deposit", () => {
@@ -14,6 +16,14 @@ describe("payments", () => {
   });
 });
 describe("status transitions", () => {
+  it("requires the deposit before confirming from pending or awaiting payment", () => {
+    for (const from of ["pending", "awaiting_payment"] as const) {
+      expect(canTransition(from, "confirmed", 0, 3000, 10000)).toBe(false);
+      expect(canTransition(from, "confirmed", 2999, 3000, 10000)).toBe(false);
+      expect(canTransition(from, "confirmed", 3000, 3000, 10000)).toBe(true);
+      expect(canTransition(from, "confirmed", 0, 0, 10000)).toBe(true);
+    }
+  });
   it("requires the deposit to start production", () => {
     expect(canTransition("confirmed", "in_production", 2999, 3000, 10000)).toBe(false);
     expect(canTransition("confirmed", "in_production", 3000, 3000, 10000)).toBe(true);

@@ -27,6 +27,6 @@ export function depositReceived(requiredCents: number, paidCents: number) {
 export function canTransition(from: OrderStatus, to: OrderStatus, paidCents: number, depositCents: number, totalCents: number) {
   assertCents(totalCents); assertCents(depositCents); assertCents(paidCents);
   if (depositCents > totalCents || !transitions[from].includes(to)) return false;
-  if (["in_production", "ready", "completed", "no_show"].includes(to) && !depositReceived(depositCents, paidCents)) return false;
+  if (["confirmed", "in_production", "ready", "completed", "no_show"].includes(to) && !depositReceived(depositCents, paidCents)) return false;
   return to !== "completed" || paidCents >= totalCents;
 }

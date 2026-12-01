@@ -107,6 +107,9 @@ begin
     if new.status <> 'pending' then raise exception 'New orders must be pending'; end if;
     return new;
   end if;
+  if old.status in ('completed', 'cancelled', 'no_show') then
+    raise exception 'Closed orders cannot be edited';
+  end if;
   new.updated_at := now();
   select coalesce(sum(amount), 0) into paid from public.payments where order_id = old.id;
   if new.total_price < paid then raise exception 'Total price cannot be less than recorded payments'; end if;
@@ -117,7 +120,7 @@ begin
     (old.status = 'in_production' and new.status in ('ready', 'cancelled')) or
     (old.status = 'ready' and new.status in ('completed', 'cancelled', 'no_show'))
   ) then raise exception 'Invalid order status transition: % to %', old.status, new.status; end if;
-  if new.status in ('in_production', 'ready', 'completed', 'no_show') and paid < new.required_deposit then
+  if new.status in ('confirmed', 'in_production', 'ready', 'completed', 'no_show') and paid < new.required_deposit then
     raise exception 'Required deposit has not been received';
   end if;
   if new.status = 'completed' and paid < new.total_price then raise exception 'Outstanding balance remains'; end if;
