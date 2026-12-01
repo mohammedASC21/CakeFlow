@@ -1,0 +1,113 @@
+# CakeFlow development
+
+## Local setup
+
+1. Install Node.js 20.9 or newer and npm. From the repository root run `npm install`.
+2. Copy `.env.example` to `.env.local` and fill in the following for the intended Supabase project:
+   - `NEXT_PUBLIC_SUPABASE_URL`: project URL.
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: project publishable key (or legacy anon key).
+3. Run `npm run dev`, then open http://localhost:3000 and sign in with a provisioned staff account. Restart the development server after changing environment variables or if a stale layout survives a code update.
+
+The publishable key is intended for client use; it is not a substitute for authentication or RLS. Obtain the project URL, key, and your own account access through an approved private channel. `.env.local` and other local environment files are ignored by Git. Never place passwords, access tokens, secret keys, or service-role keys in source code, Git, or browser code.
+
+## Connecting to the existing development database
+
+All three migrations below have already been applied to the existing development project, according to the project owner. Obtain the existing project's URL and publishable key and a separately provisioned staff account; do **not** rerun migrations or the seed against that project. The owner reports that manual application testing and all 12 live Supabase integration test groups passed with zero failures. Those results were reported by the owner; this handoff review did not rerun live integration tests.
+
+## Setting up a fresh database
+
+Use a dedicated development project. An administrator with SQL Editor access should review and execute these migrations **once, in order**, checking each result before continuing:
+
+1. `supabase/migrations/20261201000000_database_foundation.sql` — tables, RLS, grants, lifecycle/payment triggers, and audit history.
+2. `supabase/migrations/20261202000000_create_order_atomically.sql` — staff-checked atomic customer/order creation and request-ID retry protection.
+3. `supabase/migrations/20261203000000_record_payment_idempotently.sql` — staff-checked payment recording with retry protection.
+
+Track applied migrations and add a new migration for future schema changes; never edit or rerun migrations already applied to a shared project. SQL Editor uses administrative privileges and bypasses ordinary RLS; restrict access and obtain approval before making changes to a remote project.
+
+### Provision staff and optional demo data
+
+Create a user in Supabase Authentication using the project's approved secure process. An administrator then adds that user's UUID to the `public.staff` allowlist, for example:
+
+```sql
+insert into public.staff (user_id, display_name)
+values ('USER_UUID_HERE'::uuid, 'Demo staff');
+```
+
+Application users cannot manage staff membership. Supply the person with their own credentials securely; there is no public registration UI. Do not put real credentials in the repository.
+
+For a fresh **development-only** project, `supabase/seed.sql` can create fictional records. Follow its instructions to supply a provisioned demo staff UUID in the same SQL Editor execution. It is not idempotent: each run adds another set. Do not seed the existing shared development database again or seed production.
+
+## Commands and reported verification
+
+- `npm run dev` — local development server.
+- `npm run lint` — ESLint.
+- `npm run typecheck` — TypeScript.
+- `npm test` — 21 current Vitest unit tests; database-dependent handlers are mocked where applicable.
+- `npm run build` — production build.
+- `npm run test:integration` — interactive, live Supabase database suite. **This creates persistent records**; see below before running.
+
+The owner reports successful staff and non-staff authentication checks, order creation/editing/search/filtering, partial and full payment recording, status transitions, and completion, followed by 12 integration groups passing. Unit tests do not establish live RLS or database concurrency behavior. Do not interpret that reported run as a new run during handoff.
+
+## Structure and security
+
+- `src/app/(workspace)/` contains protected workspace pages; `/login` is public and does not render the sidebar.
+- `src/app/api/orders/` contains order, status, and payment mutation handlers.
+- `src/components/orders/` contains forms, status actions, list and shared UI; `src/components/layout/` contains the shell.
+- `src/lib/orders/` contains authorized reads, status labels, date and money utilities, and payment summaries. `src/lib/business/orders.ts` contains status and payment rules.
+- `src/lib/auth/`, `src/lib/supabase/`, and `src/proxy.ts` handle verified identity, typed clients, and cookie refresh. `src/lib/validation/` contains Zod schemas.
+- `supabase/migrations/` and `supabase/seed.sql` define database setup; `tests/` contains unit tests and `scripts/integration-supabase.mjs` runs the separate live suite.
+
+The proxy checks staff access and refreshes cookies; workspace layout and data access perform their own checks. Every future protected route handler or server action must independently call `authorizedClient` or `getStaffAccess` and handle denial. Keep Supabase RLS and database constraints enabled as the authoritative boundary; never trust a client-supplied actor ID or use a service-role key in the app.
+
+## Order and payment rules
+
+| From | Allowed next statuses |
+| --- | --- |
+| pending | awaiting_payment, confirmed, cancelled |
+| awaiting_payment | confirmed, cancelled |
+| confirmed | in_production, cancelled |
+| in_production | ready, cancelled |
+| ready | completed, cancelled, no_show |
+| completed, cancelled, no_show | none |
+
+New orders start pending. Recorded payments must cover the required deposit before confirmation and while an order is confirmed, in production, ready, completed, or no-show; a zero deposit needs no payment. Completion requires the entire price to be paid. Cancelled, completed, and no-show orders cannot be edited or receive new payments. Status changes, including the initial status, are recorded automatically. Payment records are append-only, manually verified before entry, and cannot exceed the outstanding balance. The app does not process payments, refund, correct, or delete them. Balances are calculated from payment records, not stored on orders.
+
+PostgreSQL stores money as `numeric(10,2)` and instants as `timestamptz`. Use integer cents for calculations and `America/New_York` for business date display and input. The current local-time parser rejects both nonexistent spring-forward times and ambiguous fall-back times; editing an existing ambiguous time requires choosing an unambiguous time.
+
+## Live integration tests and test-data management
+
+The separate integration runner calls the actual Supabase API using a publishable key and two distinct test accounts, one staff and one non-staff. It prompts for hidden passwords and requires typing the exact displayed `RUN <host>` confirmation before making requests. It never needs a service-role key. Run in an interactive terminal only:
+
+```sh
+npm run test:integration
+```
+
+**Use a disposable development project. Every run creates persistent fictional customers, orders, payments, and status history, including if it fails or is interrupted.** It does not automatically clean up. It prints a unique `CakeFlow integration <UUID>` run marker and created order IDs; it does not use existing demo records as mutation targets. The owner reports the successful run created four additional fictional orders and associated records. The runner checks access, atomic creation, lifecycle and payment rules, retries, concurrency, history, and append-only restrictions; it does not test the UI, proxy, or route handlers, and one race cannot prove every possible schedule. A failure exits nonzero; dependent checks may be skipped after setup failures.
+
+### Reviewable cleanup plan — do not execute as part of normal testing
+
+1. Obtain the exact run marker from the test output and explicit authorization from the project owner. Verify the target is the intended development project, obtain a recoverable backup, and use read-only queries first. Do not match a broad prefix alone, use customer phone numbers as sole identifiers, or include seed/demo data.
+2. In SQL Editor, replace the placeholder below with the **exact** marker, review the returned customer and linked order IDs and compare them with the run output. This query only reads data:
+
+   ```sql
+   select c.id as customer_id, c.full_name, o.id as order_id, o.cake_name,
+          (select count(*) from public.payments p where p.order_id = o.id) as payment_count,
+          (select count(*) from public.status_history h where h.order_id = o.id) as history_count
+   from public.customers c
+   left join public.orders o on o.customer_id = c.id
+   where c.full_name = 'CakeFlow integration <EXACT_RUN_UUID>'
+   order by c.id, o.id;
+   ```
+
+3. Verify every linked order belongs to that run (the runner's cake name is the exact marker plus ` cake`) and check all related payments/history and any other references. Do not delete a customer shared with a non-test order. An interrupted or failed run may have extra marked records, including records not printed as successful; investigate discrepancies before proceeding.
+4. Separately prepare and review a narrowly scoped cleanup transaction for the exact verified IDs. A privileged administrator would need to handle dependent payment and history rows before orders and only then unshared customers, respecting foreign keys and audit-retention needs. Deleting financial and audit records is irreversible without a tested backup. Obtain explicit approval for that concrete plan; do not disable RLS, triggers, or policies, and do not use broad deletes or cascades. After any approved cleanup, verify only the intended IDs were removed. No cleanup has been performed by this handoff.
+
+## Known limitations
+
+- Overview, Production, and Pickups are placeholders; deployment and additional responsive work remain.
+- Payments are manual records; no processing, refunds, corrections, or payment deletion are implemented.
+- An uncertain payment request is recoverable using `sessionStorage` only in the same browser tab/session. If storage is cleared or the device/tab changes, inspect payment history before retrying. References and notes may be present in that tab's session storage until resolution.
+- Order creation retains its request UUID in the open form for a retry but not across a reload. The database returns an existing order for the same creator and ID without comparing changed payloads; check order history before re-entering an uncertain submission.
+- Orders and customers are paged from Supabase but loaded into the app for client-side filtering; large datasets need server-side filtering/pagination and a review of embedded relation limits.
+- There is no automated browser end-to-end suite; the integration runner needs live credentials, writes persistent data, and does not replace application testing.
+- The `class-variance-authority` dependency is currently unused by application code but retained for the configured shadcn/ui component workflow. The browser Supabase client is prepared for future client-side needs; current protected reads use server clients.
