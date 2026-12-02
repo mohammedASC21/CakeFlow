@@ -12,7 +12,7 @@ The publishable key is intended for client use; it is not a substitute for authe
 
 ## Connecting to the existing development database
 
-All three migrations below have already been applied to the existing development project, according to the project owner. Obtain the existing project's URL and publishable key and a separately provisioned staff account; do **not** rerun migrations or the seed against that project. The owner reports that manual application testing and all 12 live Supabase integration test groups passed with zero failures. Those results were reported by the owner; this handoff review did not rerun live integration tests.
+Migrations 1–3 have already been applied to the existing development project, according to the project owner. Migration 4 is pending review and application. Obtain the existing project's URL and publishable key and a separately provisioned staff account; do **not** rerun migrations or the seed against that project. The owner reports that manual application testing and all 12 live Supabase integration test groups passed with zero failures. Those results were reported by the owner; this handoff review did not rerun live integration tests.
 
 ## Setting up a fresh database
 
@@ -21,6 +21,7 @@ Use a dedicated development project. An administrator with SQL Editor access sho
 1. `supabase/migrations/20261201000000_database_foundation.sql` — tables, RLS, grants, lifecycle/payment triggers, and audit history.
 2. `supabase/migrations/20261202000000_create_order_atomically.sql` — staff-checked atomic customer/order creation and request-ID retry protection.
 3. `supabase/migrations/20261203000000_record_payment_idempotently.sql` — staff-checked payment recording with retry protection.
+4. `supabase/migrations/20261204000000_order_creation_recovery.sql` — request receipts, payload conflict protection, and closure of unresolved requests.
 
 Track applied migrations and add a new migration for future schema changes; never edit or rerun migrations already applied to a shared project. SQL Editor uses administrative privileges and bypasses ordinary RLS; restrict access and obtain approval before making changes to a remote project.
 
@@ -42,7 +43,7 @@ For a fresh **development-only** project, `supabase/seed.sql` can create fiction
 - `npm run dev` — local development server.
 - `npm run lint` — ESLint.
 - `npm run typecheck` — TypeScript.
-- `npm test` — 21 current Vitest unit tests; database-dependent handlers are mocked where applicable.
+- `npm test` — Vitest unit and route tests; database-dependent handlers are mocked where applicable.
 - `npm run build` — production build.
 - `npm run test:integration` — interactive, live Supabase database suite. **This creates persistent records**; see below before running.
 
@@ -107,7 +108,7 @@ npm run test:integration
 - Deployment and additional responsive and live-data verification remain.
 - Payments are manual records; no processing, refunds, corrections, or payment deletion are implemented.
 - An uncertain payment request is recoverable using `sessionStorage` only in the same browser tab/session. If storage is cleared or the device/tab changes, inspect payment history before retrying. References and notes may be present in that tab's session storage until resolution.
-- Order creation retains its request UUID in the open form for a retry but not across a reload. The database returns an existing order for the same creator and ID without comparing changed payloads; check order history before re-entering an uncertain submission.
+- Order creation persists only the request UUID in account- and project-scoped browser storage. The original details are kept in memory for that form only. See [Durable order creation](#durable-order-creation) for recovery and migration instructions.
 - Orders and customers are paged from Supabase but loaded into the app for client-side filtering; large datasets need server-side filtering/pagination and a review of embedded relation limits.
 - There is no automated browser end-to-end suite; the integration runner needs live credentials, writes persistent data, and does not replace application testing.
 - The `class-variance-authority` dependency is currently unused by application code but retained for the configured shadcn/ui component workflow. The browser Supabase client is prepared for future client-side needs; current protected reads use server clients.
@@ -170,3 +171,31 @@ select set_config('cakeflow.demo_authorized', 'I authorize this fictional datase
 The reference instant may not be in the future at execution; when using today, wait until after noon New York time. The SQL checks the staff allowlist and explicit authorization, takes a dataset advisory lock and phone locks compatible with the order-creation function, checks the dataset marker, fictional phone numbers, and deterministic customer/order/payment IDs, and aborts rather than silently duplicating records. The phone locks coordinate with the application’s order-creation function, but cannot prevent a concurrent privileged writer that ignores those locks. All row inserts and permitted transitions occur in one transaction; an error rolls them back. PostgreSQL sequences are not transactional: a failure after order insertion may leave gaps in the order-number sequence even though rows roll back. It does not disable triggers, change policies, delete data, or attempt cleanup. The SQL must run as a database administrator because the ordinary authenticated role lacks grants for the historical IDs and timestamps; the administrator session sets a validated staff identity for audit attribution. The SQL Editor’s privileged role may bypass RLS, so this is an administrative seed, not a test of application RLS. UUIDs are stable across reference dates, so only one version of this dataset can be inserted into a project; do not alter identifiers to bypass duplicate protection. The dataset is identifiable through customer emails beginning `cakeflow-historical-v1-c`, order design notes beginning `cakeflow-historical-v1:`, and the linked payment notes. Review the read-only [verification query](../supabase/demo/verify-historical.sql) and run it against the intended project after any separately approved insertion. A modified or removed marker can make marker-based verification incomplete; compare IDs and records before taking any action.
 
 Payments are inserted before order status transitions, so existing triggers enforce deposits, full payment for completion, and valid paths. Payment receipt and order creation dates are synthetic historical instants; **status-history and payment creation timestamps are generated by the database at insertion time**, not backdated. In particular, all status transitions in the transaction can share the transaction timestamp. Consequently this dataset cannot demonstrate historical status-transition timing, and its historical dates should not be interpreted as real audit events. Order numbers are database-generated and depend on prior records; preview counts and amounts describe only this dataset, while application dashboards also include any pre-existing data. The generator and SQL structure are tested offline; execution, RLS behavior, triggers and duplicate handling must still be tested on a disposable database before use on any shared project. No automatic cleanup is provided.
+
+See [RELEASE_REVIEW.md](./RELEASE_REVIEW.md) for the current pre-release findings, verification limits, and deployment checklist.
+
+## Reliability follow-up
+
+Order edits use an atomic `updated_at` comparison; if another order or status update changes the version, review the latest order before retrying. Payment insertion does not update that version, and the existing database balance/closed-status guards still apply. Payment recovery remains same-tab/session and may store references and notes. See [RELEASE_REVIEW.md](./RELEASE_REVIEW.md) for the direct-grants assessment, remaining blockers and disposable-project test checklist.
+
+## Durable order creation
+
+The form reserves a UUID in local storage before sending a new order. The storage namespace includes the browser origin, a hash of the Supabase project URL and verified staff identity. A Web Lock serializes reservation and cleanup across tabs. The form blocks submission if it cannot safely reserve an ID. If the stored ID is malformed, check Orders and investigate any uncertain submission before clearing the affected browser entry. Removing browser data also removes recovery.
+
+Reopen **Orders → New order** in the same browser, origin, project, and staff account to see an unresolved request. Select **Check for order**, then **Open the original order** if it is found. A missing result can mean that the original request is still processing. Check again or select **Close unresolved request** and confirm. The server either returns the existing order or records that the request ID is closed so a late submission cannot create another order. After closure without an order, re-enter the details as a new submission. Only the UUID is stored in the browser. The open form may retry the exact original details from memory. A different staff account cannot look up or close the request, and the original account can recover after signing back in on the same browser. This workflow requires browser storage, a secure context (HTTPS or localhost), and Web Locks.
+
+### Migration and rollout
+
+After migrations 1–3, an authorized administrator must review and apply [migration 4](../supabase/migrations/20261204000000_order_creation_recovery.sql) once in the intended database before releasing this application version. In a previously approved test database, run the complete file in one SQL Editor execution and check for errors. Confirm the recovery RPC is visible to the Supabase API. Rebuild the app with the matching development configuration and reload any forms opened before the app update. No backfill is necessary. Existing orders remain readable. The creator can recover a legacy order by ID, but the creation RPC rejects a replay of a legacy ID because the original payload cannot be verified.
+
+New order receipts store the creator and a database-generated SHA-256 fingerprint of the original JSONB arguments. The hash stays in the protected database table. Identical arguments recover the same ID even after the order is edited. Changed arguments conflict. Creation and closure take the same transaction lock and pending orders, customers, and receipts commit atomically. Explicit closure leaves a permanent reservation for an unused UUID. Staff removal does not discard receipts. The existing business grants, trigger checks, and RLS policies remain in force.
+
+### Manual acceptance after applying migration 4
+
+Use fictional records in an already authorized test environment. Record the original request UUID privately for checking the test outcome.
+
+1. Submit a valid order. Use a test proxy or browser request interceptor to let the create response finish successfully on the server while withholding it from the browser. Reload the new-order page and check for the order. Open the recovered order and verify that one order, and at most one new customer, was created. Repeat by navigating to Orders and reopening **New order** instead of refreshing.
+2. Delay an original submission, check for the order, and verify that a missing lookup leaves the form blocked. Close the request, then let the delayed submission reach the API. It should return a conflict without creating an order. Repeat with creation committed before closure and verify that closure offers the existing order. Retry closure after a simulated lost closure response.
+3. In the authorized test harness, resend the same valid creation request with the same UUID. The API should return the same order ID. Change the cake name and replay the UUID. Expect HTTP 409 and verify the existing order is unchanged. Repeat with parallel identical requests and check that at most one order and one new customer exist.
+4. Try double submit and simultaneous submissions from two tabs signed into the same staff account. One browser reservation should win. Inspect the local-storage value and verify that it contains only a UUID. With storage blocked, submit a valid form and confirm no create request is sent.
+5. Sign out with a pending request, then sign in as a second staff user in the same browser. The second account should not see or recover the first user's request. With the test harness, check that anonymous and non-staff recovery calls are rejected and another staff account using its own scope gets no original order ID. Sign back in as the original creator to recover it.

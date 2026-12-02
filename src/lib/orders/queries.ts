@@ -21,15 +21,18 @@ export async function getOrder(id: string) {
   if (error) throw new Error("Could not load this order. Please try again.");
   return data;
 }
-export async function getCustomers() {
-  const { supabase } = await authorizedClient();
-  const all: { id: string; full_name: string; phone: string; email: string | null }[] = [];
+export async function getCustomersAndStaff() {
+  const { supabase, userId } = await authorizedClient();
+  const all: { id: string; full_name: string; phone: string }[] = [];
   for (let from = 0; ; from += 500) {
-    const { data, error } = await supabase.from("customers").select("id, full_name, phone, email").order("id").range(from, from + 499);
+    const { data, error } = await supabase.from("customers").select("id, full_name, phone").order("id").range(from, from + 499);
     if (error) throw new Error("Could not load customers. Please try again.");
     all.push(...data);
     if (data.length < 500) break;
   }
-  return all.sort((a, b) => a.full_name.localeCompare(b.full_name));
+  return { customers: all.sort((a, b) => a.full_name.localeCompare(b.full_name)), userId };
+}
+export async function getCustomers() {
+  return (await getCustomersAndStaff()).customers;
 }
 export type LoadedOrder = NonNullable<OrderRecord>;
