@@ -111,3 +111,9 @@ npm run test:integration
 - Orders and customers are paged from Supabase but loaded into the app for client-side filtering; large datasets need server-side filtering/pagination and a review of embedded relation limits.
 - There is no automated browser end-to-end suite; the integration runner needs live credentials, writes persistent data, and does not replace application testing.
 - The `class-variance-authority` dependency is currently unused by application code but retained for the configured shadcn/ui component workflow. The browser Supabase client is prepared for future client-side needs; current protected reads use server clients.
+
+## Overview dashboard verification
+
+The Overview uses the authorized order reader and calculates active balances from recorded payments. Its overdue pickup, overdue deposit, and today-not-ready alerts are proposed MVP rules awaiting bakery confirmation. A deadline is overdue only after its exact instant; closed orders are excluded. The seven-day window starts tomorrow and ends at the end of the seventh New York calendar day. Figures are a server-rendered snapshot; refresh to recalculate them.
+
+Before release, sign in with a staff account and verify the dashboard against known orders and payments, including partial deposits, closed orders, overdue deadlines, and pickup dates around New York midnight. Check links, loading/error/empty states, keyboard navigation, and desktop, tablet, and phone layouts. Confirm non-staff access is denied through the normal sign-in flow. Do not create or change shared records just for this check without authorization. The existing order reader loads all orders and embedded records; a scoped, paginated dashboard query and embedded payment limits should be reviewed as data grows.
