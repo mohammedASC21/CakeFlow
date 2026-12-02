@@ -1,6 +1,6 @@
 # CakeFlow handoff for Mahdi
 
-CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core foundation, orders, and manually recorded payments are implemented on `feature/core-foundation`. The Overview, Production, and Pickups screens remain placeholders for your work. The project owner reports that manual application checks and all 12 live Supabase integration groups passed; this handoff does not represent another live test run.
+CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core foundation, orders, and manually recorded payments are implemented on `feature/core-foundation`. Overview, Production, Pickups, and BakeInsights are implemented on the dashboard branch; see the verification notes below. The project owner reports that manual application checks and all 12 live Supabase integration groups passed; this handoff does not represent another live test run.
 
 ## Completed
 
@@ -13,10 +13,7 @@ CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core founda
 
 ## Remaining work
 
-- Overview dashboard with useful daily operational metrics.
-- Production board organized by status and pickup deadlines.
-- Pickup schedule showing readiness and outstanding payment information.
-- Overdue payment and pickup indicators.
+- Validate the dashboard, production, pickup, and analytics definitions with the bakery owner.
 - Responsive design improvements and verification on desktop, tablet, and phone.
 - Deployment to Vercel after the team agrees on environment and security settings.
 
@@ -92,3 +89,7 @@ Confirmation and subsequent production states require recorded payments at least
 - Order creation keeps the retry UUID in the open form, not across a reload. The database returns the original order for a matching actor/ID without comparing changed details; inspect the order list after an uncertain response.
 - The order list currently loads records for client-side search/filtering, so scale and embedded-relation limits need review as data grows. There is no automated browser end-to-end suite.
 - The reported integration run created four additional fictional orders and associated records. [DEVELOPMENT.md](./DEVELOPMENT.md) provides a read-only identification query and a separately reviewable cleanup plan; no cleanup has been performed.
+
+## BakeInsights
+
+The `/analytics` staff page reports recorded payment receipts, order cohorts, scheduled pickup workload, product demand, outcomes, payment methods, sources, customers, and deterministic observations. It uses independently authorized, paginated server reads with narrowly selected fields and passes aggregates rather than customer records to local SVG charts. See [DEVELOPMENT.md](./DEVELOPMENT.md#bakeinsights-analytics) for definitions, New York date boundaries, comparison behavior, verification and scaling limitations. CakeFlow records custom cake orders and payments rather than the bakery’s entire financial activity; these figures are not profit or recognized revenue. No new demo data or schema changes are required.
