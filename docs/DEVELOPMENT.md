@@ -2,7 +2,7 @@
 
 ## Local setup
 
-1. Install Node.js 20.9 or newer and npm. From the repository root run `npm install`.
+1. Use Node.js 24 LTS and npm. The locked Supabase client requires Node 22 or newer, and Vitest requires Node 22.12 or newer on the Node 22 line. From the repository root run `npm ci`. The academic verification used Node 24.22.0 and npm 11.19.1.
 2. Copy `.env.example` to `.env.local` and fill in the following for the intended Supabase project:
    - `NEXT_PUBLIC_SUPABASE_URL`: project URL.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: project publishable key (or legacy anon key).
@@ -12,7 +12,7 @@ The publishable key is intended for client use; it is not a substitute for authe
 
 ## Connecting to the existing development database
 
-Migrations 1–3 have already been applied to the existing development project, according to the project owner. Migration 4 is pending review and application. Obtain the existing project's URL and publishable key and a separately provisioned staff account; do **not** rerun migrations or the seed against that project. The owner reports that manual application testing and all 12 live Supabase integration test groups passed with zero failures. Those results were reported by the owner; this handoff review did not rerun live integration tests.
+The team reports that all four migrations were applied successfully to the existing development database. Use the existing project's URL and publishable key with an individually provisioned staff account. Rerunning the migrations or seed against that project is unnecessary. See [Testing](./TESTING.md) for the earlier live integration results and the scope of this cleanup.
 
 ## Setting up a fresh database
 
@@ -44,12 +44,15 @@ For a fresh **development-only** project, `supabase/seed.sql` can create fiction
 - `npm run lint` — ESLint.
 - `npm run typecheck` — TypeScript.
 - `npm test` — Vitest unit and route tests; database-dependent handlers are mocked where applicable.
-- `npm run build` — production build.
+- `npm run build` — production build. If the sandbox denies Turbopack’s port binding, run `npm run build -- --webpack` separately and record both results.
+- `npm audit` — checks the lockfile against the npm advisory registry.
 - `npm run test:integration` — interactive, live Supabase database suite. **This creates persistent records**; see below before running.
 
-The owner reports successful staff and non-staff authentication checks, order creation/editing/search/filtering, partial and full payment recording, status transitions, and completion, followed by 12 integration groups passing. Unit tests do not establish live RLS or database concurrency behavior. Do not interpret that reported run as a new run during handoff.
+The owner reports successful staff and non-staff authentication checks, order creation/editing/search/filtering, partial and full payment recording, status transitions, and completion, followed by 12 integration groups passing. See [Testing](./TESTING.md) for the separate automated, simulated PostgreSQL, browser, and previously reported live results.
 
 ## Structure and security
+
+The four migrations define six tables in the public schema. See [Architecture](./ARCHITECTURE.md#database) for their responsibilities and access boundaries.
 
 - `src/app/(workspace)/` contains protected workspace pages; `/login` is public and does not render the sidebar.
 - `src/app/api/orders/` contains order, status, and payment mutation handlers.
@@ -111,7 +114,6 @@ npm run test:integration
 - Order creation persists only the request UUID in account- and project-scoped browser storage. The original details are kept in memory for that form only. See [Durable order creation](#durable-order-creation) for recovery and migration instructions.
 - Orders and customers are paged from Supabase but loaded into the app for client-side filtering; large datasets need server-side filtering/pagination and a review of embedded relation limits.
 - There is no automated browser end-to-end suite; the integration runner needs live credentials, writes persistent data, and does not replace application testing.
-- The `class-variance-authority` dependency is currently unused by application code but retained for the configured shadcn/ui component workflow. The browser Supabase client is prepared for future client-side needs; current protected reads use server clients.
 
 ## Overview dashboard verification
 
@@ -146,6 +148,8 @@ Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. Before
 Suggested future demo plan (not executed): in a disposable project, prepare roughly 150–250 fictional orders across six months, with varied pickup weekdays, at least five flavors and four sizes, all four payment methods, repeat customers, partial and split payments, and a mix of active, completed, cancelled and no-show outcomes. Use synthetic names and contact details, keep payments within each order total and deposits consistent with lifecycle rules, and review the dataset and insertion method before seeking separate authorization.
 
 ## Fictional historical demonstration dataset
+
+Historical dataset population is deferred for the academic submission. The generator can preview and validate records offline.
 
 `scripts/historical-demo.mjs` is an offline generator, separate from `supabase/seed.sql`. It creates a deterministic, explicitly fictional dataset of 120 synthetic customers, 250 orders and approximately 350–450 recorded payments, across roughly six months of history and a small set of today/upcoming orders. It uses reserved 555-01xx telephone numbers and `example.com` addresses. Its seeded variation biases bookings toward Friday and weekends and varies seasons, sizes, flavors, occasions, prices, sources and payment methods. These patterns are invented and are **not** findings about Bainbridge Bakery. The reference date anchors the dataset at noon in `America/New_York`; select the intended demonstration date so upcoming and overdue examples remain relevant.
 
@@ -186,11 +190,11 @@ Reopen **Orders → New order** in the same browser, origin, project, and staff 
 
 ### Migration and rollout
 
-After migrations 1–3, an authorized administrator must review and apply [migration 4](../supabase/migrations/20261204000000_order_creation_recovery.sql) once in the intended database before releasing this application version. In a previously approved test database, run the complete file in one SQL Editor execution and check for errors. Confirm the recovery RPC is visible to the Supabase API. Rebuild the app with the matching development configuration and reload any forms opened before the app update. No backfill is necessary. Existing orders remain readable. The creator can recover a legacy order by ID, but the creation RPC rejects a replay of a legacy ID because the original payload cannot be verified.
+The team reports that [migration 4](../supabase/migrations/20261204000000_order_creation_recovery.sql) was applied successfully to the existing development database. For a fresh test database, apply it once after migrations 1–3. In a previously approved test database, run the complete file in one SQL Editor execution and check for errors. Confirm the recovery RPC is visible to the Supabase API. Rebuild the app with the matching development configuration and reload any forms opened before the app update. No backfill is necessary. Existing orders remain readable. The creator can recover a legacy order by ID, but the creation RPC rejects a replay of a legacy ID because the original payload cannot be verified.
 
 New order receipts store the creator and a database-generated SHA-256 fingerprint of the original JSONB arguments. The hash stays in the protected database table. Identical arguments recover the same ID even after the order is edited. Changed arguments conflict. Creation and closure take the same transaction lock and pending orders, customers, and receipts commit atomically. Explicit closure leaves a permanent reservation for an unused UUID. Staff removal does not discard receipts. The existing business grants, trigger checks, and RLS policies remain in force.
 
-### Manual acceptance after applying migration 4
+### Manual acceptance for migration 4
 
 Use fictional records in an already authorized test environment. Record the original request UUID privately for checking the test outcome.
 
