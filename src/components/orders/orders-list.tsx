@@ -2,14 +2,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import type { LoadedOrder } from "@/lib/orders/queries";
+import type { OrderListItem } from "@/lib/orders/list-view";
 import { orderPaymentSummary } from "@/lib/orders/summary";
 import { isClosed, statusLabels } from "@/lib/orders/status";
 import { formatDate } from "@/lib/orders/dates";
 import { dollars, toCents } from "@/lib/orders/money";
 import { Badge, inputClass } from "./shared";
 
-export function OrdersList({ orders }: { orders: LoadedOrder[] }) {
+export function OrdersList({ orders }: { orders: OrderListItem[] }) {
   const [search, setSearch] = useState(""); const [status, setStatus] = useState("all"); const [sort, setSort] = useState("pickup");
   const filtered = useMemo(() => orders.filter(order => (status === "all" || order.status === status) && [order.customer_name.full_name, order.customer_name.phone, order.cake_name, String(order.order_number)].some(text => text.toLowerCase().includes(search.trim().toLowerCase()))).sort((a, b) => sort === "price" ? toCents(b.total_price) - toCents(a.total_price) : sort === "created" ? b.created_at.localeCompare(a.created_at) : a.pickup_at.localeCompare(b.pickup_at)), [orders, search, sort, status]);
   const outstanding = orders.filter(order => !isClosed(order.status)).reduce((sum, order) => sum + orderPaymentSummary(order).outstanding, 0);

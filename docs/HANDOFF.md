@@ -1,6 +1,6 @@
 # CakeFlow handoff for Mahdi
 
-CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core foundation, orders, and manually recorded payments are implemented on `feature/core-foundation`. The Overview, Production, and Pickups screens remain placeholders for your work. The project owner reports that manual application checks and all 12 live Supabase integration groups passed; this handoff does not represent another live test run.
+CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core foundation, orders, and manually recorded payments are implemented on `feature/core-foundation`. Overview, Production, Pickups, and BakeInsights are implemented on the dashboard branch; see the verification notes below. The project owner reports that manual application checks and all 12 live Supabase integration groups passed; this handoff does not represent another live test run.
 
 ## Completed
 
@@ -13,10 +13,7 @@ CakeFlow is Bainbridge Bakery's internal staff workspace. Mohammed's core founda
 
 ## Remaining work
 
-- Overview dashboard with useful daily operational metrics.
-- Production board organized by status and pickup deadlines.
-- Pickup schedule showing readiness and outstanding payment information.
-- Overdue payment and pickup indicators.
+- Validate the dashboard, production, pickup, and analytics definitions with the bakery owner.
 - Responsive design improvements and verification on desktop, tablet, and phone.
 - Deployment to Vercel after the team agrees on environment and security settings.
 
@@ -36,7 +33,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Fill `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` obtained privately from the project owner. Obtain your own staff account; do not commit credentials, tokens, or local environment files. The existing development database already has all three migrations applied. Do not rerun them or seed that shared database. See [DEVELOPMENT.md](./DEVELOPMENT.md) for provisioning, a fresh database, commands, and the interactive integration suite's persistent-write warning.
+Fill `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` obtained privately from the project owner. Obtain your own staff account; do not commit credentials, tokens, or local environment files. The existing development database has migrations 1–3 applied. Migration 4 is pending review and application. Do not rerun them or seed that shared database. See [DEVELOPMENT.md](./DEVELOPMENT.md) for provisioning, a fresh database, commands, and the interactive integration suite's persistent-write warning.
 
 Run `npm run dev`, then `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` before opening a pull request against `main`. Create focused feature branches and describe behavior and validation in each PR. Ask the owner before running integration tests or applying migrations against any shared remote project. Never use a service-role/secret key in frontend or server application code.
 
@@ -89,6 +86,16 @@ Confirmation and subsequent production states require recorded payments at least
 
 - Payment entry is a manual record of money already received. There are no refunds, financial corrections, deletion, online processing, or automated customer notifications.
 - An uncertain payment retry is recoverable from `sessionStorage` only in the same browser tab/session. Check payment history before re-entering it elsewhere; stored reference/notes remain in that tab until resolved.
-- Order creation keeps the retry UUID in the open form, not across a reload. The database returns the original order for a matching actor/ID without comparing changed details; inspect the order list after an uncertain response.
+- Order creation can recover an unresolved request in the same browser and staff account. The original form details are kept in memory only. The new recovery migration is required before release.
 - The order list currently loads records for client-side search/filtering, so scale and embedded-relation limits need review as data grows. There is no automated browser end-to-end suite.
 - The reported integration run created four additional fictional orders and associated records. [DEVELOPMENT.md](./DEVELOPMENT.md) provides a read-only identification query and a separately reviewable cleanup plan; no cleanup has been performed.
+
+## BakeInsights
+
+The `/analytics` staff page reports recorded payment receipts, order cohorts, scheduled pickup workload, product demand, outcomes, payment methods, sources, customers, and deterministic observations. It uses independently authorized, paginated server reads with narrowly selected fields and passes aggregates rather than customer records to local SVG charts. See [DEVELOPMENT.md](./DEVELOPMENT.md#bakeinsights-analytics) for definitions, New York date boundaries, comparison behavior, verification and scaling limitations. CakeFlow records custom cake orders and payments rather than the bakery’s entire financial activity; these figures are not profit or recognized revenue. No new demo data or schema changes are required.
+
+See [RELEASE_REVIEW.md](./RELEASE_REVIEW.md) for the current pre-release findings, verification limits, and deployment checklist.
+
+## Reliability follow-up
+
+Order edits now check the original `updated_at` atomically and report stale versions. Payments alone do not change this version. Durable order-creation recovery after navigation or refresh and database-level payload-conflict detection are implemented locally. See [Durable order creation](./DEVELOPMENT.md#durable-order-creation) for migration 4, browser behavior, and acceptance steps. Disposable PostgreSQL checks passed with simulated auth roles. Deployed Supabase verification and migration application are still pending. See [RELEASE_REVIEW.md](./RELEASE_REVIEW.md) for the payment-storage limitations, proposed permission hardening and manual acceptance checks. No new migration has been applied.

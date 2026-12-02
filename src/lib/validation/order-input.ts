@@ -19,4 +19,4 @@ const customerInput = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("new"), full_name: z.string().trim().min(1, "Customer name is required.").max(200), phone: z.string().trim().refine(value => value.replace(/\D/g, "").length >= 7, "Enter a valid phone number.").refine(value => value.length <= 40), email: z.union([z.literal(""), z.email()]) }),
 ]);
 export const createOrderInput = z.object({ requestId: z.uuid(), customer: customerInput, order: orderInputSchema });
-export const editOrderInput = orderInputSchema.refine(value => !!value.customer_id, { path: ["customer_id"], message: "Choose a customer." });
+export const editOrderInput = orderInputSchema.safeExtend({ expected_updated_at: z.iso.datetime({ offset: true }) }).refine(value => !!value.customer_id, { path: ["customer_id"], message: "Choose a customer." });

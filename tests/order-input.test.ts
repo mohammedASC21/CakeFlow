@@ -12,7 +12,7 @@ describe("order inputs", () => {
     expect(orderInputSchema.safeParse({ ...valid, total_price: "bad" }).success).toBe(false);
     expect(createOrderInput.safeParse({ requestId: id, customer: { mode: "existing", id: "" }, order: valid }).success).toBe(false);
     expect(editOrderInput.safeParse(valid).success).toBe(false);
-    expect(editOrderInput.safeParse({ ...valid, customer_id: id }).success).toBe(true);
+    expect(editOrderInput.safeParse({ ...valid, customer_id: id, expected_updated_at: "2026-06-01T18:00:00Z" }).success).toBe(true);
   });
   it("identifies closed statuses", () => { expect(isClosed("completed")).toBe(true); expect(isClosed("cancelled")).toBe(true); expect(isClosed("no_show")).toBe(true); expect(isClosed("ready")).toBe(false); });
 });

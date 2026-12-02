@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CakeSlice, ClipboardList, LayoutDashboard, ChefHat, ShoppingBag, LogOut } from "lucide-react";
+import { CakeSlice, ClipboardList, LayoutDashboard, ChefHat, ShoppingBag, LogOut, ChartNoAxesCombined } from "lucide-react";
 import { logout } from "@/app/(workspace)/actions";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ const navigation = [
   { href: "/orders", label: "Orders", icon: ClipboardList },
   { href: "/production", label: "Production", icon: ChefHat },
   { href: "/pickups", label: "Pickups", icon: ShoppingBag },
+  { href: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
 ];
 
 export function Sidebar({ displayName }: { displayName: string }) {

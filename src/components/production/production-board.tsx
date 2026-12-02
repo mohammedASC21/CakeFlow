@@ -1,0 +1,49 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { AlertCircle, CalendarClock, CheckCircle2, Clock3 } from "lucide-react";
+import { Badge, buttonClass, inputClass } from "@/components/orders/shared";
+import { BUSINESS_TIME_ZONE, formatDate } from "@/lib/orders/dates";
+import { dollars } from "@/lib/orders/money";
+import { updateProductionStatus } from "@/lib/operations/status-update";
+import { filterProduction, groupProduction, pickupIndicators, productionNextStatus, waitingForProduction, type ProductionFilter, type ProductionOrder, type ProductionStatus } from "@/lib/operations/production";
+
+const headings: Record<ProductionStatus, string> = { confirmed: "To prepare", in_production: "In production", ready: "Ready for pickup" };
+const linkClass = "break-words rounded font-semibold text-[#76543d] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const formatBusinessDate = (now: string) => new Intl.DateTimeFormat("en-US", { timeZone: BUSINESS_TIME_ZONE, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(now));
+
+function StatusButton({ order }: { order: ProductionOrder }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+  const next = productionNextStatus(order);
+  if (order.status === "ready") return null;
+  async function update() {
+    if (!next || busy.current) return;
+    busy.current = true; setPending(true); setError("");
+    const failure = await updateProductionStatus(order.id, order.status, next);
+    if (failure) { setError(failure); busy.current = false; setPending(false); }
+    else router.refresh();
+  }
+  return <div className="mt-4">{error && <div role="alert" className="mb-3 text-sm text-[#a53e32]"><p>{error}</p><button type="button" onClick={() => router.refresh()} className="mt-1 font-semibold underline">Refresh board</button></div>}<button type="button" disabled={!next || pending} onClick={update} className={`${buttonClass} w-full`}>{pending ? "Updating…" : order.status === "confirmed" ? "Start production" : "Mark ready"}</button>{!next && <p className="mt-2 text-xs text-muted-foreground">The required deposit must be recorded before this transition.</p>}</div>;
+}
+function OrderCard({ order, now }: { order: ProductionOrder; now: Date }) {
+  const flags = pickupIndicators(order, now);
+  return <article className="rounded-xl border bg-card p-4 shadow-[0_2px_10px_rgba(72,51,36,0.03)]"><div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><Link className={linkClass} href={`/orders/${order.id}`}>#{order.order_number} · {order.cake_name}</Link><p className="mt-1 break-words text-sm text-muted-foreground">{order.customer_name.full_name}</p></div><Badge status={order.status} /></div>
+    <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">{flags.overdue && <span className="inline-flex items-center gap-1 rounded-full bg-[#f4e4df] px-2.5 py-1 text-[#8d483c]"><AlertCircle size={13} aria-hidden="true" /> Overdue pickup</span>}{flags.today && <span className="inline-flex items-center gap-1 rounded-full bg-[#f8eedc] px-2.5 py-1 text-[#805823]"><CalendarClock size={13} aria-hidden="true" /> Pickup due today</span>}{flags.upcoming && <span className="inline-flex items-center gap-1 rounded-full bg-[#e8eef4] px-2.5 py-1 text-[#465f78]"><Clock3 size={13} aria-hidden="true" /> Upcoming pickup</span>}{flags.notReadyToday && <span className="inline-flex items-center gap-1 rounded-full bg-[#f8eedc] px-2.5 py-1 text-[#805823]"><AlertCircle size={13} aria-hidden="true" /> Not ready today</span>}</div>
+    <p className="mt-3 text-sm font-medium">Pickup: {formatDate(order.pickup_at)}</p><p className="mt-3 break-words text-sm leading-6 text-[#625649]">{order.cake_size} · {order.flavor}{order.frosting && ` · ${order.frosting} frosting`}{order.servings != null && ` · ${order.servings} servings`}</p>
+    {order.cake_message && <p className="mt-3 whitespace-pre-wrap break-words text-sm"><span className="font-semibold">Cake message:</span> {order.cake_message}</p>}{order.design_notes && <p className="mt-3 whitespace-pre-wrap break-words text-sm"><span className="font-semibold">Design notes:</span> {order.design_notes}</p>}{order.special_instructions && <div className="mt-3 rounded-lg border border-[#e8d4b8] bg-[#fcf6e9] p-3 text-sm"><p className="font-semibold text-[#805823]">Special instructions</p><p className="mt-1 whitespace-pre-wrap break-words">{order.special_instructions}</p></div>}
+    <StatusButton order={order} /><Link href={`/orders/${order.id}`} className={`${linkClass} mt-3 inline-block text-sm`}>View order details →</Link></article>;
+}
+export function ProductionBoard({ orders, now }: { orders: ProductionOrder[]; now: string }) {
+  const [query, setQuery] = useState(""); const [filter, setFilter] = useState<ProductionFilter>("all");
+  const instant = new Date(now); const all = groupProduction(orders); const groups = groupProduction(filterProduction(orders, query, filter, instant)); const waiting = waitingForProduction(orders);
+  return <><header className="border-b bg-[#fbf9f4] px-6 py-5 sm:px-10"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#958777]">Bainbridge Bakery <span className="px-2 text-[#c8bfb2]">/</span> <span className="text-[#605448]">Production</span></p></header><main className="mx-auto max-w-7xl px-6 py-9 sm:px-10 sm:py-12"><div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8e7058]">{formatBusinessDate(now)} · New York</p><h1 className="text-3xl font-semibold tracking-tight text-[#34291f] sm:text-4xl">Production</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Keep the kitchen in step with the day ahead.</p></div>
+    <div className="mt-8 grid gap-4 sm:grid-cols-3">{(Object.keys(headings) as ProductionStatus[]).map(status => <section key={status} className="rounded-xl border bg-card p-5"><h2 className="text-sm font-medium text-[#6d6053]">{headings[status]}</h2><p className="mt-3 text-3xl font-semibold">{all[status].length}</p><p className="mt-2 text-xs text-muted-foreground">All eligible orders · before filters</p></section>)}</div>
+    <section className="mt-6 rounded-xl border bg-card p-5" aria-label="Filter production orders"><div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto]"><label className="text-sm font-semibold">Search orders<input className={`${inputClass} mt-2 font-normal`} value={query} onChange={event => setQuery(event.target.value)} placeholder="Cake, customer, or order number" /></label><label className="text-sm font-semibold">Pickup window<select className={`${inputClass} mt-2 font-normal`} value={filter} onChange={event => setFilter(event.target.value as ProductionFilter)}><option value="all">All production orders</option><option value="today">Due today</option><option value="next_seven">Next seven days</option><option value="overdue">Overdue pickups</option></select></label><button type="button" className="rounded-lg border px-4 py-2.5 text-sm font-semibold hover:bg-[#f8f5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div><p className="mt-3 text-xs leading-5 text-muted-foreground">New York time: today includes the entire calendar day; next seven days runs from now through the end of the seventh calendar day after today. Overdue means the pickup time has passed. Alert rules are proposed and await bakery confirmation.</p></section>
+    <div className="mt-6 grid items-start gap-5 lg:grid-cols-3">{(Object.keys(headings) as ProductionStatus[]).map(status => <section key={status} className="min-w-0 rounded-xl border bg-[#f1eee7] p-4" aria-labelledby={`column-${status}`}><div className="mb-4 flex items-center justify-between gap-3"><h2 id={`column-${status}`} className="font-semibold">{headings[status]}</h2><span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold">{groups[status].length}</span></div>{groups[status].length ? <div className="space-y-4">{groups[status].map(order => <OrderCard key={order.id} order={order} now={instant} />)}</div> : <p className="rounded-lg border border-dashed bg-[#faf9f5] p-4 text-sm text-muted-foreground">No orders in this column match the current filters.</p>}</section>)}</div>
+    <section className="mt-6 rounded-xl border bg-card p-5 sm:p-6" aria-labelledby="waiting"><h2 id="waiting" className="text-lg font-semibold">Not ready for production</h2><p className="mt-1 text-sm text-muted-foreground">Pending and awaiting-payment orders need confirmation before production. This list is not affected by board filters.</p>{waiting.length === 0 ? <p className="mt-5 text-sm text-muted-foreground">No orders are waiting for confirmation.</p> : <ul className="mt-4 divide-y">{waiting.map(({ order, remainingDeposit }) => <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-4 last:pb-0"><div className="min-w-0"><Link href={`/orders/${order.id}`} className={`${linkClass} text-sm`}>#{order.order_number} · {order.cake_name}</Link><p className="mt-1 text-sm text-muted-foreground">Pickup {formatDate(order.pickup_at)} · Remaining deposit {dollars(remainingDeposit)}</p><p className="mt-1 flex items-center gap-1 text-xs font-medium text-[#805823]">{remainingDeposit > 0 ? <><AlertCircle size={13} aria-hidden="true" /> Deposit still required before confirmation</> : <><CheckCircle2 size={13} aria-hidden="true" /> Deposit satisfied · awaiting confirmation</>}</p></div><Badge status={order.status} /></li>)}</ul>}</section>
+  </main></>;
+}
