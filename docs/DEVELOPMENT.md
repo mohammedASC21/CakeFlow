@@ -143,3 +143,30 @@ Average order value, flavor, size, and customer metrics exclude cancelled/no-sho
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. Before release, verify staff and non-staff access, period controls and invalid dates, DST boundaries, chart tooltips and data tables, keyboard and responsive layouts, and selected totals against authorized existing records. Do not change shared records to test without approval. A larger fictional demo dataset could span several months with varied weekdays, sizes, flavors, payment methods, partial payments and final outcomes; prepare and review it in a disposable database before any separately authorized insertion. No demo data is inserted by this feature.
 
 Suggested future demo plan (not executed): in a disposable project, prepare roughly 150–250 fictional orders across six months, with varied pickup weekdays, at least five flavors and four sizes, all four payment methods, repeat customers, partial and split payments, and a mix of active, completed, cancelled and no-show outcomes. Use synthetic names and contact details, keep payments within each order total and deposits consistent with lifecycle rules, and review the dataset and insertion method before seeking separate authorization.
+
+## Fictional historical demonstration dataset
+
+`scripts/historical-demo.mjs` is an offline generator, separate from `supabase/seed.sql`. It creates a deterministic, explicitly fictional dataset of 120 synthetic customers, 250 orders and approximately 350–450 recorded payments, across roughly six months of history and a small set of today/upcoming orders. It uses reserved 555-01xx telephone numbers and `example.com` addresses. Its seeded variation biases bookings toward Friday and weekends and varies seasons, sizes, flavors, occasions, prices, sources and payment methods. These patterns are invented and are **not** findings about Bainbridge Bakery. The reference date anchors the dataset at noon in `America/New_York`; select the intended demonstration date so upcoming and overdue examples remain relevant.
+
+Preview requires no credentials, network, or database access. It validates the generated lifecycle, relationships, integer-cent finances and chronology, then prints a summary calculated from those records:
+
+```sh
+node scripts/historical-demo.mjs --reference 2026-12-02 --preview
+```
+
+To prepare—not execute—a reviewable SQL file, choose an unused output path (the generator refuses to overwrite an existing file):
+
+```sh
+node scripts/historical-demo.mjs --reference 2026-12-02 --sql /private/tmp/cakeflow-historical-demo.sql
+```
+
+Use a **dedicated disposable development project** first. An administrator should review the generated SQL and summary, confirm the project and a provisioned staff UUID, and separately authorize the exact insertion. In the SQL Editor, paste the entire generated SQL. Immediately **after its `begin;` line**, insert the following two statements, replacing the placeholder with that staff UUID. Run the whole script as one execution; `true` makes both settings transaction-local:
+
+```sql
+select set_config('cakeflow.demo_staff_id', 'REPLACE-WITH-PROVISIONED-STAFF-UUID', true);
+select set_config('cakeflow.demo_authorized', 'I authorize this fictional dataset', true);
+```
+
+The reference instant may not be in the future at execution; when using today, wait until after noon New York time. The SQL checks the staff allowlist and explicit authorization, takes a dataset advisory lock and phone locks compatible with the order-creation function, checks the dataset marker, fictional phone numbers, and deterministic customer/order/payment IDs, and aborts rather than silently duplicating records. The phone locks coordinate with the application’s order-creation function, but cannot prevent a concurrent privileged writer that ignores those locks. All row inserts and permitted transitions occur in one transaction; an error rolls them back. PostgreSQL sequences are not transactional: a failure after order insertion may leave gaps in the order-number sequence even though rows roll back. It does not disable triggers, change policies, delete data, or attempt cleanup. The SQL must run as a database administrator because the ordinary authenticated role lacks grants for the historical IDs and timestamps; the administrator session sets a validated staff identity for audit attribution. The SQL Editor’s privileged role may bypass RLS, so this is an administrative seed, not a test of application RLS. UUIDs are stable across reference dates, so only one version of this dataset can be inserted into a project; do not alter identifiers to bypass duplicate protection. The dataset is identifiable through customer emails beginning `cakeflow-historical-v1-c`, order design notes beginning `cakeflow-historical-v1:`, and the linked payment notes. Review the read-only [verification query](../supabase/demo/verify-historical.sql) and run it against the intended project after any separately approved insertion. A modified or removed marker can make marker-based verification incomplete; compare IDs and records before taking any action.
+
+Payments are inserted before order status transitions, so existing triggers enforce deposits, full payment for completion, and valid paths. Payment receipt and order creation dates are synthetic historical instants; **status-history and payment creation timestamps are generated by the database at insertion time**, not backdated. In particular, all status transitions in the transaction can share the transaction timestamp. Consequently this dataset cannot demonstrate historical status-transition timing, and its historical dates should not be interpreted as real audit events. Order numbers are database-generated and depend on prior records; preview counts and amounts describe only this dataset, while application dashboards also include any pre-existing data. The generator and SQL structure are tested offline; execution, RLS behavior, triggers and duplicate handling must still be tested on a disposable database before use on any shared project. No automatic cleanup is provided.
