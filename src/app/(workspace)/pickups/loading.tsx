@@ -1,0 +1,1 @@
+export default function Loading() { return <main className="mx-auto max-w-7xl px-6 py-12 sm:px-10"><h1 className="text-3xl font-semibold">Pickups</h1><p role="status" className="mt-6 text-sm text-muted-foreground">Loading pickup schedule…</p></main>; }
