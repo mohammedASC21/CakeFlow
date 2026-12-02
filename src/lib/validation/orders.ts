@@ -5,7 +5,6 @@ export const paymentMethodSchema = z.enum(["cash", "card", "zelle", "other"]);
 // Accept monetary input as decimal strings; PostgreSQL numeric remains authoritative.
 const money = z.string().regex(/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/, "Enter a nonnegative amount with at most two decimal places");
 const cents = (value: string) => { const [whole, fraction = ""] = value.split("."); return Number(whole) * 100 + Number(fraction.padEnd(2, "0")); };
-export const customerSchema = z.object({ full_name: z.string().trim().min(1), phone: z.string().trim().min(1), email: z.email().nullable().optional() });
 export const orderSchema = z.object({
   customer_id: z.uuid(), cake_name: z.string().trim().min(1), cake_size: z.string().trim().min(1),
   servings: z.number().int().positive().nullable().optional(), flavor: z.string().trim().min(1),

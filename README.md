@@ -1,190 +1,197 @@
 # CakeFlow
 
-> A full-stack bakery operations management platform that helps small bakeries manage custom cake orders, daily production, payments, and customer pickups in one centralized workspace.
+> A full-stack, staff-only bakery operations workspace for managing custom cake orders, production, payments, and pickups in one place.
 
-**Partner:** Bainbridge Bakery, Bronx, NY · **Partner's role:** owner
-**Team:** Mohammed Chowdhury and Mahdi Chowdhury· **Course:** CMP 464/343 Product 2 · **Last updated:** December 1, 2026
-**Live demo:**
+**Partner:** Bainbridge Bakery, Bronx, NY · **Partner's role:** Owner
 
----
+**Team:** [Mohammed Chowdhury](https://github.com/mohammedASC21) and [Mahdi Chowdhury](https://github.com/mahdiCodes111) · **Course:** CMP 464/343 Product 2
+
+**Last updated:** December 2, 2026
+
+**Demo:** A local walkthrough is available. See [Demo](#9-demo).
 
 ## 1. About the Partner
 
-*Bainbridge Bakery is a family-run neighborhood bakery located in the Bronx, New York. The business specializes in custom cakes, pastries, and other baked goods, primarily serving local residents and families purchasing cakes for birthdays, celebrations, and special occasions.*
+Bainbridge Bakery is a family-run neighborhood bakery in the Bronx, New York, specializing in custom cakes, pastries, and other baked goods. It primarily serves local residents and families purchasing cakes for birthdays, celebrations, and special occasions. Its existing website showcases cake designs and products but, according to our discovery notes, does not provide online ordering.
 
-*The bakery has an existing website that showcases its cake designs and products but does not provide online ordering functionality.*
-
-*CakeFlow is designed to help the bakery streamline its daily operations by centralizing custom cake orders, organizing production schedules, tracking payments, and managing customer pickups. The proposed solution aims to reduce administrative work, minimize order-related mistakes, and improve operational efficiency while preserving the bakery's personalized customer service.*
-
----
+CakeFlow is intended to simplify the bakery's internal work without changing its personalized phone and walk-in ordering process.
 
 ## 2. Discovery Log
 
-*One entry per conversation. Use the notes template from the Discovery Guide.*
+### Conversation #1 · November 18, 2026 · In person · Owner
 
-### Conversation #1 · Nov 18 · in person · with owner
-- **Their goals:** Keep custom cake orders organized, ensure cakes are ready on time, and continue providing personalized service to local customers without making daily operations more complicated.
-- **How the work happens today:** Customers order cakes over the phone or in person. Staff collects the cake details, price, and pickup date on paper and then uses Excel to document everything later in the day.
-- **Pain points** (how often · what it costs): Keeping track of multiple orders, last-minute changes, and customer requirements can be difficult, especially on busy days.
-- **Tools they use now:** Excel, phone calls, and a notebook.
-- **What they've tried / wish existed:** A simple system to keep all customer and order information in one place.
-- **Best quote:** "I kind of need something to keep track of everything in an easier way."
+- **Goals:** Keep custom cake orders organized, ensure cakes are ready on time, and maintain personalized service without complicating operations.
+- **Current workflow:** Customers order by phone or in person. Staff collect details, price, and pickup date on paper, then transfer them to Excel later in the day.
+- **Pain points:** Tracking multiple orders, changes, and customer requirements is difficult, particularly on busy days. Frequency and cost were not formally measured.
+- **Current tools:** Excel, phone calls, and a notebook.
+- **Desired improvement:** One place for customer and order information.
+- **Recorded quote:** “I kind of need something to keep track of everything in an easier way.”
 
-### Conversation #2 · Nov 30 · Phone . With owner
+### Conversation #2 · November 30, 2026 · Phone · Owner
 
-**Purpose:** Follow up and discuss the proposed solution, CakeFlow.
-
-**What we discussed:** A centralized dashboard for managing custom cake orders, daily production, payment status, and upcoming pickups.
-
-**Proposed solution:** Allow staff to enter and update orders directly instead of switching between a notebook and Excel.
-
-**Feedback:** The owner liked the proposed idea and felt that having everything in one place would help keep daily operations organized.
-
-**Next steps:** Build a simple, user-friendly system based on the proposed features.
-
----
+- **Purpose:** Follow up on the proposed CakeFlow solution.
+- **Discussion:** A central workspace for custom cake orders, production, payment status, and pickups; staff would enter and update orders directly instead of switching between paper and Excel.
+- **Feedback:** The owner liked the proposed idea and felt that having everything in one place would help keep operations organized.
+- **Next steps:** Build a simple, user-friendly system based on the proposed features.
 
 ## 3. Workflow Map (today)
 
-*Show how the work happens now, step by step. Mark 🔴 slow · 🔁 repetitive · ❌ error-prone · 🕳️ falls through the cracks. Use a Mermaid diagram or a photo.*
-
 ```mermaid
 flowchart TD
-    A["Customer orders by phone or in person"] --> B["Staff writes order details in notebook"]
-    B --> C["Staff transfers order details to Excel 🔴 🔁"]
-    C --> D["Staff reviews upcoming orders and pickup dates 🔴"]
-    D --> E["Staff prepares cakes based on order details ❌"]
-    E --> F["Staff checks payment and pickup details 🔁 ❌"]
-    F --> G["Customer picks up cake"]
-    G --> H["Staff records order completion 🕳️"]
+    A[Customer orders by phone or in person] --> B[Staff writes details in notebook]
+    B --> C[Transfer details to Excel 🔴 🔁]
+    C --> D[Review upcoming orders and pickups 🔴]
+    D --> E[Prepare cakes from order details ❌]
+    E --> F[Check payment and pickup details 🔁 ❌]
+    F --> G[Customer picks up cake]
+    G --> H[Record completion 🕳️]
 ```
 
----
+🔴 Slow · 🔁 Repetitive · ❌ Error-prone · 🕳️ May fall through the cracks
 
 ## 4. Problem Statement
 
-> **When** multiple custom cake orders come in, especially on busy days, **Bainbridge Bakery struggles to** keep track of order details, production schedules, payments, and pickup dates. This can cost staff extra time and create unnecessary confusion, **which costs them** an estimated 20–30 minutes a day entering order details into Excel, double-checking information, and keeping track of last-minute changes, especially on busy days. **This happens because** order information is assumed to be spread between handwritten notes and Excel. **Right now they** write down orders in a notebook and transfer them to Excel later in the day, **but** this creates extra work and makes it difficult to keep track of order changes, payment status, and upcoming pickups.
+**When** multiple custom cake orders arrive, especially on busy days, **Bainbridge Bakery struggles to** keep order details, production schedules, payments, and pickup dates organized, **which costs them** extra administrative time and creates confusion. The original project specification estimated 20–30 minutes per day of duplicated entry, checks, and changes; this is an estimate, not a measured baseline. **This happens because** information is spread between handwritten notes and Excel. **Right now they** record orders in a notebook and transfer them later, **but** tracking changes, payment status, and pickups across records is difficult.
 
-**They'll know this is solved when:** Staff can record order information once, easily keep track of upcoming orders, know which cakes need to be prepared, and check payment and pickup status without going through multiple records.
-
-*Check: written about your partner, not you. Facts come from your discovery notes. No solution words (app, website, platform, dashboard, AI, automate…).*
-
----
+**They'll know this is solved when:** Staff can enter an order once, find it when needed, identify cakes to prepare, and check payment and pickup status without consulting multiple records. Actual time savings remain to be measured with the partner.
 
 ## 5. Existing vs Desired Solutions
 
-| Area | Today (existing) | Desired | Gap |
+| Area | Today | Desired | Gap |
 |---|---|---|---|
-| Order management | Notebook and Excel | Enter and manage orders in one place | Duplicate data entry and scattered information |
-| Production | Manually checking upcoming orders | Clear view of what needs to be prepared | Difficult to prioritize orders |
-| Pickup management | Manually checking pickup dates and times | Organized daily pickup schedule | Risk of overlooking pickups |
-| Payment tracking | Manually recording and checking payments | Easily view deposits and remaining balances | Easily view deposits and remaining balances |
+| Orders | Notebook and Excel | One searchable order record | Duplicate entry and scattered information |
+| Production | Manually reviewing upcoming orders | Clear preparation priorities | Difficult to prioritize work |
+| Pickups | Manual date and time checks | Organized pickup schedule | Risk of overlooking pickups |
+| Payments | Manual records and checks | Visible deposits and balances | Extra reconciliation effort |
 
-**Solution type:** Custom web application with basic automation.
-
-**Why does this fit your partner?** A small, centralized system would help the bakery manage its daily operations without changing how it takes orders or communicates with customers. It would reduce manual work and make important information easier to access.
-
----
+**Solution type:** Custom web application with basic workflow automation. It fits the partner because staff can retain their current ordering and customer communication channels while consolidating internal records.
 
 ## 6. Features & Benefits
 
-| Feature (what it does) | Benefit for the partner | MVP or Later? |
+| Feature | Partner benefit | Scope |
 |---|---|---|
-| Order management — Create, edit, search, and track orders, including deposits and remaining balances | Keeps all order and payment information in one place | MVP |
-| Production and pickup management — Track cake preparation, readiness, and pickup schedules | Helps staff prioritize orders and meet deadlines | MVP |
-| Overview dashboard — Displays daily orders, outstanding balances, upcoming pickups, and overdue orders | Gives staff a quick overview of daily operations | MVP |
-| Automated customer reminders | Reduces manual communication and potential no-shows | Later |
-| Online cake request form | Allows customers to submit custom cake requests remotely | Later |
-| Sales and order analytics | Helps the owner understand business trends | Later |
+| Order management and manually recorded payments | Select or create customers, then enter, edit, search, and track their orders, deposits, and balances | Implemented MVP |
+| Production and pickups | Group preparation work, check readiness, record completion and handle no-shows | Implemented MVP |
+| Overview dashboard | View today's pickups, production/ready counts, active balances, upcoming pickups and priority alerts | Implemented MVP |
+| Staff authentication and access control | Restrict operational records to authorized staff | Implemented foundation |
+| BakeInsights analytics | Review recorded receipts, order trends, product demand, pickup workload and customer patterns | Implemented extension, originally planned for later |
+| Order reliability | Recover an uncertain creation in the same browser and detect stale edits from another staff session | Implemented |
+| Fictional historical dataset generator | Preview or prepare reproducible demonstration records offline | Implemented tool, database population deferred |
+| Automated customer reminders | Reduce manual follow-up | Later |
+| Online cake request form | Let customers submit requests remotely | Later |
 
-**MVP (2–3 features):**
-- Order management with payment tracking.
-- Production and pickup management.
-- Centralized dashboard with overdue order alerts.
+**MVP:** Order/payment management, production/pickup management, and centralized operational overview. BakeInsights was added as an extension.
 
-**Later:** Online cake requests, automated customer reminders, and business analytics.
+**Remaining scope clarification:** A separate count of orders created today was in the original proposal but is not implemented on Overview. Confirm its definition and priority with the owner. Overdue, deposit and no-show rules also need owner validation.
 
-**Not doing:** Online payment processing, delivery management, inventory management, or AI-powered cake customization.
-
----
+**Not doing:** Online payment processing, delivery, inventory management, or AI-powered cake customization. Refunds and payment corrections are not implemented.
 
 ## 7. Tech Stack & Architecture
 
 ### Surface
-- **Surface:** Web application.
-- **Why:** *Bakery staff can access CakeFlow from a computer, tablet, or phone through a web browser without installing any additional software.*
 
-### Stack
+- **Surface:** Staff-only web application.
+- **Why:** Staff can work from a browser without installing a dedicated application. The academic MVP runs locally; deployment and comprehensive device/accessibility testing are deferred.
 
 | Piece | Choice | Why |
 |---|---|---|
-| Front end / interface | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui | Build a clean, responsive, and easy-to-use interface. |
-| Back end / automation logic | Next.js API Routes, TypeScript, Zod | Handle requests, validate data, manage order statuses, and detect overdue orders. |
-| Data | Supabase (PostgreSQL) | Store customer information, orders, payment records, and production statuses. |
-| Outside services / APIs | Supabase Auth | Provide secure staff login and access control. |
-| Hosting / where it runs | Vercel | Simplify deployment and make the application accessible online. |
-
-### Architecture
-
-*Show how a trigger or request flows through the system.*
+| Front end | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui configuration | Typed, responsive workspace |
+| Back end | Next.js server components, route handlers and Zod | Authorized reads and validated mutations |
+| Data | Supabase PostgreSQL | Relational records, constraints, transactions and RLS |
+| Identity | Supabase Auth | Email/password sign-in and staff allowlist |
+| Testing | Vitest, separate live Supabase integration runner | Unit, route and database verification |
+| Hosting | Local Next.js server; Vercel considered for later | Controlled academic demonstration |
 
 ```mermaid
-flowchart TD
-    A["Bakery Staff"] --> B["Frontend: Next.js / React"]
-    B <--> C["Backend: Next.js API Routes"]
-    C <--> D[("Database: Supabase PostgreSQL")]
-    C --> E["Validate Data and Apply Business Rules"]
-    E --> F["Calculate Balances and Detect Overdue Orders"]
-    F --> B
-    C <--> G["Supabase Auth"]
+flowchart LR
+    S[Authorized bakery staff] --> U[Next.js workspace]
+    U --> R[Server reads and route handlers]
+    R --> A[Verified identity and staff check]
+    A <--> I[Supabase Auth]
+    R --> V[Validation and business logic]
+    V --> D[(PostgreSQL: RLS, RPCs, triggers)]
+    D --> R
+    R --> U
 ```
 
----
+The six public tables defined by the four migrations are `staff`, `customers`, `orders`, `payments`, `status_history`, and the restricted `order_creation_requests` receipt table.
+
+See [Architecture](docs/ARCHITECTURE.md) for the schema, request flows, security and analytics boundaries.
 
 ## 8. Solution Brief (for your partner)
 
-*One page, written in **plain language**: no tech jargon. You should be able to hand this to your partner.*
+**The problem we heard:** You take cake orders over the phone and in person, then keep track of them in a notebook and Excel. During busy periods it can be hard to find the latest details, see which cakes need preparing, and check what customers still owe.
 
-**The problem we heard:** [1–2 sentences, in their words]
+**What we built:** CakeFlow gives staff one workspace to record orders, organize cake preparation, track money already received, and manage pickups. It also gives the owner a summary of order and payment patterns.
 
-**What we're building:** [1–2 sentences]
+**How it will help:** Staff can enter information once, see upcoming work, and identify unpaid balances without searching through several records. This is designed to save time and reduce mistakes; these benefits have not yet been measured in bakery use.
 
-**How it will help:** [time saved, money saved, fewer mistakes]
+**What you'll need to do:** Sign in, enter each order, record payments only after receiving them, update preparation status, and mark paid orders complete when customers collect their cakes.
 
-**What you'll need to do:** [e.g. "fill out a form when a customer books" / "nothing, it runs automatically"]
-
-**What it won't do (yet):** [scope limits]
-
----
+**What it won't do yet:** Take online customer orders, collect money, issue refunds, send automated reminders, or manage stock. This version is a local demonstration using fictional records, not a live operational rollout.
 
 ## 9. Demo
 
-*Screenshots, a GIF, a video (under 2 min), or a live link. For automations, show the whole flow from trigger to result.*
+The application is available for a local demonstration after setup. The [Demo guide](docs/DEMO.md) contains a two-minute walkthrough and a capture checklist. Add screenshots or a recording of the actual application to this section before submission.
 
-![Screenshot](screenshot.png)
-
----
+**Demonstration workflow:** Sign in → create a fictional order → record a deposit → confirm → start production → mark ready → record the remaining payment → complete pickup → inspect Overview and BakeInsights.
 
 ## 10. Partner Feedback
 
-**Date and format:** [in person / video call]
-- "Quote 1"
-- "Quote 2"
+In the November 30 phone follow-up, the owner said that keeping orders, production, payments, and pickups in one place would help organize daily operations. This feedback was about the proposed workflow. Feedback on the completed MVP and measured outcomes are still outstanding.
 
-**What worked:**
-**What didn't / was confusing:**
-**What they'd want next:**
+## 11. Team
 
----
-
-## 11. Team *(pairs only)*
-
-| Teammate | What I did (discovery, features, files) |
+| Teammate | Contributions |
 |---|---|
-|  |  |
-
----
+| [Mohammed Chowdhury](https://github.com/mohammedASC21) | Project specification, application foundation, database migrations 1–3, authentication and staff authorization, order/customer management, payment recording, integration tests, initial development guide and handoff. |
+| [Mahdi Chowdhury](https://github.com/mahdiCodes111) | Overview, Production, Pickups, BakeInsights, deterministic historical demo generator, pre-release review and reliability improvements including migration 4, order recovery and concurrent-edit protection; associated tests and documentation. |
 
 ## 12. What We Learned
 
-*What you didn't know at first, how you figured it out (which tools, tutorials and AI), where the AI got it wrong, and what you'd do differently.*
+- Database constraints and authorization are essential even when the interface already validates inputs. Payment and lifecycle rules must hold at the database boundary.
+- An uncertain network response does not mean the write failed. Stable request IDs, durable recovery and transaction coordination reduce accidental duplicates. Stale edits also need explicit conflict detection.
+- New York calendar boundaries and integer-cent calculations matter for trustworthy operational reports. Recorded receipts are not profit or recognized revenue.
+- AI-assisted development helped generate and review code, tests and documentation, but required human verification. Examples included a chart hydration issue, initially non-durable order retries and stale documentation. We used automated tests, browser checks and code review rather than accepting generated results without inspection.
+- Next time we would set individual Git identities before work begins, agree on business metric definitions earlier, and plan browser failure tests and representative data tests from the start.
+
+## Local setup
+
+Use Node.js 24 LTS and npm. Local sign-in requires an approved Supabase development project and an individually provisioned staff account.
+
+```bash
+git clone https://github.com/mohammedASC21/CakeFlow.git
+cd CakeFlow
+npm ci
+cp .env.example .env.local
+```
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` privately in `.env.local`. Never commit credentials or use a service-role key. The existing development database has migrations 1–4 applied according to the team; do not rerun migrations or seed it. For a fresh database, follow [DEVELOPMENT.md](docs/DEVELOPMENT.md) instead.
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000> and sign in with an authorized staff account.
+
+## Testing & project documentation
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm audit
+```
+
+The final documentation cleanup passed lint, typecheck and **81 tests across 21 files**. The webpack production build passed after the sandbox blocked Turbopack from binding a port, and `npm audit` reported zero vulnerabilities. The team previously reported 12 passing live Supabase integration groups and separately reported applying migration 4 to the development database. Live lost-response and concurrent-order recovery checks remain outstanding. See [Testing](docs/TESTING.md) for the full record.
+
+| Document | Purpose |
+|---|---|
+| [Development](docs/DEVELOPMENT.md) | Setup, migrations, commands and detailed behavior |
+| [Architecture](docs/ARCHITECTURE.md) | Request flow, relational model and technical decisions |
+| [User guide](docs/USER_GUIDE.md) | Staff operating instructions |
+| [Testing](docs/TESTING.md) | Verification evidence and remaining acceptance checks |
+| [Demo guide](docs/DEMO.md) | Presentation workflow and capture plan |
+| [Handoff](docs/HANDOFF.md) | Existing technical handoff notes |
+| [Release review](docs/RELEASE_REVIEW.md) | Historical review findings and production cautions |

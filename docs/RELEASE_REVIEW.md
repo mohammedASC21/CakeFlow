@@ -1,10 +1,10 @@
 # CakeFlow pre-release review
 
-Review date: December 2, 2026. Scope: the `feature/mahdi-dashboard` workspace, including the local fixes described below. This is a code and limited browser review, not a penetration test or a verification of deployed Supabase configuration. No remote database records were created or changed.
+The original December 2, 2026 review covered code and limited browser checks on `feature/mahdi-dashboard`. The academic cleanup reflects the subsequently merged application and the team’s migration status report. The [test evidence](./TESTING.md) documents both reviews and the earlier live integration run.
 
 ## Executive summary and recommendation
 
-The MVP workflows are implemented and the project has meaningful unit and mocked route coverage. **Do not treat this review as production approval.** Before release, validate staff/non-staff access and RLS against a disposable project, run a full end-to-end acceptance exercise with the bakery, agree on operational rules and recovery procedures, and verify the actual Vercel/Supabase configuration. The local reliability fixes address order recovery and concurrent editing. Applying the recovery migration and verifying both flows against PostgreSQL remain release prerequisites. The historical demo generator has not been executed against a database.
+The MVP workflows are implemented and the project has meaningful unit and mocked route coverage. **Do not treat this review as production approval.** Before release, validate staff/non-staff access and RLS against a disposable project, run a full end-to-end acceptance exercise with the bakery, agree on operational rules and recovery procedures, and verify the actual Vercel/Supabase configuration. The local reliability fixes address order recovery and concurrent editing. The team reports that recovery migration 4 was applied successfully to the development database. Full lost-response and multi-session acceptance remain outstanding for production. The historical demo generator has not been executed against a database.
 
 ## Original requirements coverage
 
@@ -15,10 +15,10 @@ The MVP workflows are implemented and the project has meaningful unit and mocked
 | Production and pickups | Implemented with lifecycle status actions, deposit and completion checks, and schedules. No-show and overdue rules remain proposed and require owner approval. |
 | Overview with daily operations, balances and overdue alerts | Mostly implemented: today's pickups, production and ready counts, active balances, attention list and upcoming pickups. The README also mentions daily orders; Overview does not count orders created today. Confirm the intended definition with the owner before changing it. |
 | Staff login and protected workspace | Implemented in code using Supabase Auth, staff allowlist, proxy, layout and independently authorized data access. Live production configuration and non-staff denial were not retested in this review. |
-| Sales/order analytics | BakeInsights is implemented ahead of the README's “later” classification, as subsequently requested. It describes recorded payments rather than profit or complete bakery revenue; confirm metric definitions with the owner. |
+| Sales/order analytics | BakeInsights is implemented as an extension to the original MVP. It describes recorded payments rather than profit or complete bakery revenue; confirm metric definitions with the owner. |
 | Automated reminders and online requests | Later features, intentionally not implemented. Online payment processing, delivery, inventory and AI cake customization remain outside scope. |
 | Responsive web access and deployment | Pages render responsively, but comprehensive assistive-technology and physical-device testing remains; Vercel deployment has not been performed or verified. |
-| Academic deliverables | The README still contains unfilled solution-brief, demo/live link, partner-feedback, team and learning sections. These are documentation gaps in the original project template, not application defects; the README was preserved as requested. |
+| Academic deliverables | The README retains all 12 Product 2 sections and evidence from partner discovery. An actual demo capture and feedback on the completed MVP are outstanding. Hosting is deferred. |
 
 ## Confirmed findings
 
@@ -28,7 +28,7 @@ No critical vulnerability was confirmed by this review. This is not proof that n
 
 ### High
 
-**Order creation previously lost its retry ID on reload or navigation.** The local fix adds browser recovery for the original staff account and a database receipt that rejects conflicting payloads. Release requires applying migration 4 and verifying the recovery and concurrency cases in a disposable database.
+**Order creation previously lost its retry ID on reload or navigation.** The local fix adds browser recovery for the original staff account and a database receipt that rejects conflicting payloads. Migration 4 was reported applied to the existing development database. Lost-response and multi-session verification remain production acceptance items.
 
 ### Medium
 
@@ -42,7 +42,7 @@ No critical vulnerability was confirmed by this review. This is not proof that n
 
 ### Low
 
-- `src/components/layout/placeholder-page.tsx` and the prepared browser Supabase client appear unused; `class-variance-authority` is retained for the configured shadcn workflow. They are not security findings and were not removed during this review.
+- The academic cleanup removed the unreferenced placeholder component, browser Supabase client, unused customer schema export, and unused `class-variance-authority` dependency. The shadcn configuration and Next.js TypeScript declaration file are retained.
 - Orders uses a wide, horizontally scrollable table on small screens. Focus styling and labels are present in code, but full keyboard, screen-reader and device verification remains.
 - Large JSX components use long lines and repeat some presentation patterns. Refactor only with focused tests when modifying those areas.
 
@@ -72,7 +72,7 @@ For a small bakery, the current design can be serviceable at low volume, but tot
 
 ## Verification performed
 
-- `npm run lint`, `npm run typecheck`, and `npm test` passed locally; the final run reports 69 tests in 19 files.
+- `npm run lint`, `npm run typecheck`, and `npm test` passed locally; the initial review run reported 69 tests in 19 files. Later runs are listed in the [test evidence](./TESTING.md).
 - Default `npm run build` failed in this sandbox when Turbopack attempted to bind a port (`Operation not permitted`). `npm run build -- --webpack` passed after the fixes. A typecheck run concurrent with the build failed because Next.js was regenerating `.next` types; the sequential rerun passed.
 - `npm audit --json`: zero reported vulnerabilities after a network-enabled registry request.
 - Read-only browser checks in an existing staff session: Overview, Orders, Production, Pickups and Analytics navigation rendered; login page and new-order form were inspected without submitting. Analytics was checked for page-level horizontal overflow at phone/tablet viewport overrides. Prior user testing reported working status changes; this review did not repeat write operations. Full responsive/keyboard/screen-reader coverage, error states, and live non-staff tests were not completed.
@@ -82,7 +82,7 @@ For a small bakery, the current design can be serviceable at low volume, but tot
 
 1. Confirm owner sign-off on workflows, daily-order metric, overdue/deposit/no-show rules, and recovery from uncertain writes; address the high and medium findings appropriate to actual staff use.
 2. Provision an isolated production Supabase project, apply reviewed migrations through the authorized deployment process, provision individual staff accounts, verify RLS and RPC privileges with staff and non-staff accounts, and test backups and restore. Do not run the demo generator against production.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the appropriate Vercel environments; use no service-role/secret key in application code. Confirm Node >=20.9 and the intended production build on the deployment platform.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the appropriate Vercel environments; use no service-role/secret key in application code. Confirm a compatible runtime such as Node.js 24 and the intended production build on the deployment platform.
 4. Verify deployed HTTPS, allowed auth redirect URLs, cookies/session refresh, sign-in/sign-out, rate limiting, error monitoring, and the same-origin checks using the real host. Arrange secure account offboarding and an incident/recovery process.
 5. Run current lint, typecheck, tests, audit, production build and a separately authorized disposable-project integration suite. Obtain explicit approval before deployment.
 
@@ -101,7 +101,7 @@ For a small bakery, the current design can be serviceable at low volume, but tot
 
 Order editing now submits the exact `updated_at` obtained when the form was loaded; the API validates it and includes it in the same atomic update predicate. A nonmatching or missing row returns 409 and the form links to the latest order. The existing order-update trigger changes this value for order and status updates. Payment inserts do not change `orders.updated_at`: a concurrent payment alone does not trigger an edit conflict, but database payment/order constraints remain authoritative. No live database concurrency test was run.
 
-**Durable creation recovery is implemented locally.** The original order can be found after refresh or navigation. Only its UUID persists in origin-, project-, and account-scoped storage. A missing lookup keeps the request unresolved. Explicit closure uses the creation lock to find the order or prevent a late submission from creating it. The additive migration rejects a different payload for a recorded ID and leaves legacy orders discoverable by their creator. Applying and verifying the migration remain release prerequisites. Payment recovery is still confined to same-tab session storage, which can contain payment reference and notes.
+**Durable creation recovery is implemented locally.** The original order can be found after refresh or navigation. Only its UUID persists in origin-, project-, and account-scoped storage. A missing lookup keeps the request unresolved. Explicit closure uses the creation lock to find the order or prevent a late submission from creating it. The additive migration rejects a different payload for a recorded ID and leaves legacy orders discoverable by their creator. The team reports successful application in the existing development database. Simulated PostgreSQL checks are recorded below. Live recovery under a lost response and concurrent sessions remains unverified. Payment recovery is still confined to same-tab session storage, which can contain payment reference and notes.
 
 ### Database permission hardening proposal
 
