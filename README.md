@@ -8,7 +8,7 @@
 
 **Last updated:** December 2, 2026
 
-**Demo:** A local walkthrough is available. See [Demo](#9-demo).
+**Demo:** [Watch the demo recording](docs/demo/cakeflow-demo.mp4). See [Demo](#9-demo).
 
 ## 1. About the Partner
 
@@ -132,7 +132,9 @@ See [Architecture](docs/ARCHITECTURE.md) for the schema, request flows, security
 
 ## 9. Demo
 
-The application is available for a local demonstration after setup. The [Demo guide](docs/DEMO.md) contains a two-minute walkthrough and a capture checklist. Add screenshots or a recording of the actual application to this section before submission.
+[Watch the CakeFlow demo recording](docs/demo/cakeflow-demo.mp4)
+
+[Download the video](https://github.com/mohammedASC21/CakeFlow/raw/refs/heads/main/docs/demo/cakeflow-demo.mp4) to watch locally. The [Demo guide](docs/DEMO.md) contains the walkthrough and local demonstration setup.
 
 **Demonstration workflow:** Sign in → create a fictional order → record a deposit → confirm → start production → mark ready → record the remaining payment → complete pickup → inspect Overview and BakeInsights.
 
