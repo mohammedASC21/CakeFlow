@@ -140,7 +140,19 @@ See [Architecture](docs/ARCHITECTURE.md) for the schema, request flows, security
 
 ## 10. Partner Feedback
 
-In the November 30 phone follow-up, the owner said that keeping orders, production, payments, and pickups in one place would help organize daily operations. This feedback was about the proposed workflow. Feedback on the completed MVP and measured outcomes are still outstanding.
+In the November 30 phone follow-up, the owner said that keeping orders, production, payments, and pickups in one place would help organize daily operations. In follow-up feedback after one week, the partner reported early improvements of approximately 5–10% across different areas.
+
+The following category ranges are preliminary team estimates based on that feedback. They describe perceived improvements compared with the previous notebook-and-Excel workflow; they have not been verified through timed tasks or a formal before-and-after study.
+
+| Category | Estimated improvement after one week | Area of improvement |
+|---|---|---|
+| Order entry and organization | 8–10% | Less effort entering, finding, and updating order details |
+| Production planning | 5–7% | Easier identification of cakes to prepare and preparation priorities |
+| Pickup coordination | 6–8% | Easier review of upcoming pickups and readiness |
+| Payment tracking | 7–9% | Faster checks of deposits, outstanding balances, and payment status |
+| Daily overview and staff coordination | 8–10% | Less effort checking order progress and sharing the current status |
+
+**Next steps:** Validate these early estimates with the partner using comparable task times and operational records over a longer period.
 
 ## 11. Team
 
